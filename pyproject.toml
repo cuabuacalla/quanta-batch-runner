@@ -17,6 +17,10 @@ quanta = "quanta.__main__:main"
 requires = ["pdm-backend"]
 build-backend = "pdm.backend"
 
+[tool.pytest.ini_options]
+testpaths = ["__test__"]
+addopts = ["--import-mode", "importlib"]
+
 [tool.basedpyright]
 pythonVersion = "3.10"
 reportMissingTypeStubs = false
