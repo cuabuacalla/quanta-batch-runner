@@ -1,0 +1,21 @@
+{
+    "snapshots": {
+        "TEST": {
+            "dataset": "TEST",
+            "tag": "test"
+        }
+    },
+    "environments": {
+        "R": "abcdef123456"
+    },
+    "output_dataset": "TEST",
+    "deliverables": {
+        "TEST": {
+            "TEST": {
+                "filename": "test.sas7bdat",
+                "program": "test.sas",
+                "snapshot": "TEST"
+            }
+        }
+    }
+}

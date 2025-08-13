@@ -1,0 +1,12 @@
+{
+    "snapshots": {
+        "TEST": {
+            "dataset": "TEST",
+            "tag": "test"
+        }
+    },
+    "output_dataset": "TEST",
+    "environments": {
+        "sas": "abcdef123456"
+    }
+}
