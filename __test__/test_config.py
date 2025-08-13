@@ -6,9 +6,11 @@ from quanta import config
 from quanta.config import (
     BatchConfig,
     ConfigError,
+    Deliverable,
     DependencyNotFoundError,
     MissingEnvironmentError,
     ResolvedBatchConfig,
+    SnapshotConfig,
 )
 from quanta.util import ErrorT
 
@@ -59,3 +61,56 @@ def test_invalid_configs(file: Path, error: type[ErrorT]):
     with pytest.raises(error):
         loaded = config.load(file)
         loaded.validate()
+
+
+@pytest.mark.parametrize(
+    ["file", "expected"],
+    [
+        pytest.param(
+            CONFIGS / "valid" / "default.json",
+            BatchConfig(
+                environments={
+                    "py": "6862e3ab18cd5d5cbd36a1fd",
+                    "sas": "6862e3ab18cd5d5cbd36a1fd",
+                    "R": "6862e3ab18cd5d5cbd36a1fd",
+                },
+                output_dataset="ADaM",
+                snapshots={"SDTM": SnapshotConfig(dataset="SDTM", tag="20250812")},
+                deliverables={
+                    "SDTM": {
+                        "DM": Deliverable(filename="dm.xpt", snapshot="SDTM"),
+                        "AE": Deliverable(filename="ae.xpt", snapshot="SDTM"),
+                        "LB": Deliverable(filename="lb.xpt", snapshot="SDTM"),
+                    },
+                    "ADAM": {
+                        "ADSL": Deliverable(
+                            filename="adsl.sas7bdat",
+                            program="adsl.sas",
+                            depends=["SDTM.DM"],
+                        ),
+                        "ADAE": Deliverable(
+                            filename="adae.sas7bdat",
+                            program="adae.sas",
+                            depends=["ADAM.ADSL", "SDTM.AE"],
+                        ),
+                        "ADLB": Deliverable(
+                            filename="adlb.sas7bdat",
+                            program="adlb.sas",
+                            depends=["ADAM.ADSL", "SDTM.LB"],
+                        ),
+                        "ADLBHY": Deliverable(
+                            filename="adlbhy.sas7bdat",
+                            program="adlbhy.sas",
+                            depends=["ADAM.ADLB"],
+                        ),
+                    },
+                },
+            ),
+            id="Default",
+        )
+    ],
+)
+def test_valid_configs(file: Path, expected: BatchConfig):
+    loaded = config.load(file)
+    loaded.validate()
+    assert loaded == expected
