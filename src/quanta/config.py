@@ -161,17 +161,10 @@ def load(config_path: Path) -> BatchConfig:
     )
 
 
-def domino() -> Domino:
-    """Configures the Domino client"""
-    return Domino(
-        os.environ["DOMINO_PROJECT_OWNER"],
-        os.environ["DOMINO_PROJECT_NAME"],
-    )
-
-
 def resolve(domino: Domino, config: BatchConfig) -> ResolvedBatchConfig:
     """Resolves all config values against Domino and itself"""
     config.validate()
+    log.info("Resolving config values against Domino")
     resolve_environments(domino.environments_list(), config.environments)
     snapshots = {
         name: resolve_snapshot(domino, spec) for name, spec in config.snapshots.items()
