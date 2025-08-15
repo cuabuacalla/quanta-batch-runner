@@ -1,9 +1,12 @@
 import argparse
 import logging
+import os
 from collections.abc import Collection
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import config
+from .domino_ import Domino
 
 logging.basicConfig()
 
@@ -16,7 +19,7 @@ class Args:
 
 
 def arguments() -> Args:
-    parser = argparse.ArgumentParser(prog="Quanta Batch Runner")
+    parser = argparse.ArgumentParser(description="Execute batch run using Domino Flows")
     parser.add_argument(
         "deliverables",
         type=list[str],
@@ -42,6 +45,13 @@ def arguments() -> Args:
 
 def main():
     args = arguments()
+    batch_config = config.load(args.config_file)
+    domino = Domino(
+        os.environ["DOMINO_PROJECT_OWNER"],
+        os.environ["DOMINO_PROJECT_NAME"],
+    )
+
+    resolved = config.resolve(domino, batch_config)
 
 
 if __name__ == "__main__":
