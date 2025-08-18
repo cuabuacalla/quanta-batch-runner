@@ -78,28 +78,38 @@ def test_invalid_configs(file: Path, error: type[ErrorT]):
                 snapshots={"SDTM": SnapshotConfig(dataset="SDTM", tag="20250812")},
                 deliverables={
                     "SDTM": {
-                        "DM": Deliverable(filename="dm.xpt", snapshot="SDTM"),
-                        "AE": Deliverable(filename="ae.xpt", snapshot="SDTM"),
-                        "LB": Deliverable(filename="lb.xpt", snapshot="SDTM"),
+                        "DM": Deliverable(
+                            name="DM", filename=Path("dm.xpt"), snapshot="SDTM"
+                        ),
+                        "AE": Deliverable(
+                            name="AE", filename=Path("ae.xpt"), snapshot="SDTM"
+                        ),
+                        "LB": Deliverable(
+                            name="LB", filename=Path("lb.xpt"), snapshot="SDTM"
+                        ),
                     },
                     "ADAM": {
                         "ADSL": Deliverable(
-                            filename="adsl.sas7bdat",
+                            name="ADSL",
+                            filename=Path("adsl.sas7bdat"),
                             program="adsl.sas",
                             depends=["SDTM.DM"],
                         ),
                         "ADAE": Deliverable(
-                            filename="adae.sas7bdat",
+                            name="ADAE",
+                            filename=Path("adae.sas7bdat"),
                             program="adae.sas",
                             depends=["ADAM.ADSL", "SDTM.AE"],
                         ),
                         "ADLB": Deliverable(
-                            filename="adlb.sas7bdat",
+                            name="ADLB",
+                            filename=Path("adlb.sas7bdat"),
                             program="adlb.sas",
                             depends=["ADAM.ADSL", "SDTM.LB"],
                         ),
                         "ADLBHY": Deliverable(
-                            filename="adlbhy.sas7bdat",
+                            name="ADLBHY",
+                            filename=Path("adlbhy.sas7bdat"),
                             program="adlbhy.sas",
                             depends=["ADAM.ADLB"],
                         ),

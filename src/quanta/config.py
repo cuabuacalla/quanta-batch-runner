@@ -52,7 +52,7 @@ class Deliverable:
     """A batch run deliverable. Could be SDTM, ADaM, TFL, etc"""
 
     # The file name of the deliverable (ex: ADSL.sas7bdat)
-    filename: str
+    filename: Path
     # The program used to generate the deliverable (ex: ADSL.sas). Not used for inputs
     program: str | None = None
     # List of other deliverables that this deliverable requires. Not used for inputs
@@ -151,7 +151,12 @@ def load(config_path: Path) -> BatchConfig:
     groups = defaultdict(dict)
     for group_name, group in data["deliverables"].items():
         for deliverable_name, spec in group.items():
-            groups[group_name][deliverable_name] = Deliverable(**spec)
+            spec["filename"] = Path(
+                spec["filename"]
+            )  # Ugly hack since stdlib dataclass doesn't have field converters
+            groups[group_name][deliverable_name] = Deliverable(
+                name=deliverable_name, **spec
+            )
 
     return BatchConfig(
         environments=data["environments"],
