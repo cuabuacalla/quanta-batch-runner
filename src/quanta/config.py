@@ -5,13 +5,12 @@ from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
-from typing import Final, Protocol, TypeVar
+from typing import TypeVar
 
 from typing_extensions import override
 
-from quanta.util import rethrow
-
 from .domino_ import DatasetRwDetailsV1, Domino, ListEnvironmentsResponse
+from .util import item_key, rethrow
 
 log = logging.getLogger(__name__)
 
@@ -26,16 +25,6 @@ class MissingEnvironmentError(ConfigError):
 
 class DependencyNotFoundError(ConfigError):
     pass
-
-
-class DeliverableProto(Protocol):
-    name: Final[str]
-    group: Final[str]
-    filename: Final[Path]
-
-
-def item_key(deliverable: DeliverableProto) -> str:
-    return f"{deliverable.group}.{deliverable.name}"
 
 
 EXECUTORS = {".py": "python", ".R": "Rscript", ".sas": "sas"}
@@ -314,9 +303,7 @@ def resolve(domino: Domino, config: BatchConfig) -> ResolvedBatchConfig:
         if item.snapshot
     ]
     # Generate the initial registry from the resolved inputs
-    registry: Mapping[str, ResolvedDeliverable] = {
-        item_key(item): item for item in inputs
-    }
+    registry = {item_key(item): item for item in inputs}
     # Go through and resolve each output one by one, updating the registry as we go
     outputs = []
     for item in config.deliverables:

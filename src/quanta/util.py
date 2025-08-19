@@ -2,12 +2,26 @@ import contextlib
 import functools
 from os import PathLike
 from pathlib import Path
-from typing import TypeVar
+from typing import Final, Protocol, TypeVar
 
 from flytekit import FlyteFile
 
 ErrorT = TypeVar("ErrorT", bound=Exception, covariant=True)
 FileT = TypeVar("FileT")
+
+
+class DeliverableProto(Protocol):
+    name: Final[str]
+    group: Final[str]
+    filename: Final[Path]
+
+
+def item_key(deliverable: DeliverableProto) -> str:
+    """
+    Generates a unique 'key' identifier for a deliverable based on the type and name,
+    similar to how users would namespace referencing other deliverables in the config (i.e. `SDTM.DM`)
+    """
+    return f"{deliverable.group}.{deliverable.name}"
 
 
 @contextlib.contextmanager

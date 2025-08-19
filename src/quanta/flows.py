@@ -1,11 +1,10 @@
 import logging
-from collections.abc import  Mapping,
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, TypeVar
 
-from flytekit import  Workflow, FlyteFile
+from flytekit import FlyteFile, Workflow
 from flytekit.core.node import Node
-
 from flytekitplugins.domino.artifact import DATA, Artifact
 from flytekitplugins.domino.task import (
     DatasetSnapshot,
@@ -14,14 +13,13 @@ from flytekitplugins.domino.task import (
     GitRef,
 )
 
-from quanta.config import (
+from .config import (
     InputDeliverable,
     OutputDeliverable,
     ProgramLevel,
     ResolvedBatchConfig,
-    item_key,
 )
-from quanta.util import filetype
+from .util import filetype, item_key
 
 FileT = TypeVar("FileT")
 
