@@ -21,7 +21,7 @@ logfile = FlyteFile[TypeVar("log")]
     ],
 )
 def test_path_to_flytefile(path: PathLike, expected: FlyteFile):
-    actual = util.flyte_file(path)
+    actual = util.filetype(path)
     assert (
         actual.extension() == expected.extension()
     )  # Normally would use `to_dict` but that's broken right now, see https://github.com/flyteorg/flyte/issues/6560

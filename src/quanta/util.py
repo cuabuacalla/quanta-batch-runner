@@ -19,7 +19,7 @@ def rethrow(*exceptions: type[ErrorT], as_: type[ErrorT], message: str):
         raise as_(message) from err
 
 
-def flyte_file(path: PathLike) -> FlyteFile[FileT]:
+def filetype(path: PathLike) -> FlyteFile[FileT]:
     """Produces the `FlyteFile` type associated with the path based on the file extension"""
 
     @functools.cache
