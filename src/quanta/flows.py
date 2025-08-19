@@ -1,0 +1,147 @@
+import logging
+from collections.abc import  Mapping,
+from pathlib import Path
+from typing import Any, TypeVar
+
+from flytekit import  Workflow, FlyteFile
+from flytekit.core.node import Node
+
+from flytekitplugins.domino.artifact import DATA, Artifact
+from flytekitplugins.domino.task import (
+    DatasetSnapshot,
+    DominoJobConfig,
+    DominoJobTask,
+    GitRef,
+)
+
+from quanta.config import (
+    InputDeliverable,
+    OutputDeliverable,
+    ProgramLevel,
+    ResolvedBatchConfig,
+    item_key,
+)
+from quanta.util import filetype
+
+FileT = TypeVar("FileT")
+
+log = logging.getLogger(__name__)
+
+NodeGroup = Mapping[str, Node]
+
+DATA_PATH = Path("/mnt/data")
+
+
+def copy_job(deliverable: InputDeliverable) -> Mapping[str, Any]:
+    """Simple job that just copies files from a Domino dataset snapshot into the Flyte storage so they can be consumed by downstream tasks"""
+    log.debug("Generating task object to ingest %s", deliverable.filename)
+    file = DATA_PATH / deliverable.filename
+    snapshot = deliverable.snapshot
+    task_name = f"Copy {file.stem}"  # Have to leave out extension otherwise it messes up the display
+    full_path = file.resolve().as_posix()
+
+    config = DominoJobConfig(
+        # Inlining the file path as using $(cat /workflow/inputs/file_path) doesn't work in Domino
+        Command=f"cp {full_path} /workflow/outputs/",
+        DatasetSnapshots=[
+            DatasetSnapshot(
+                Id=snapshot.dataset.id,
+                Name=snapshot.dataset.name,
+                Version=snapshot.version,
+            )
+        ],
+    )
+    log.debug("Rendered Domino job config: %s", config)
+    config.resolve_job_properties()
+    job = DominoJobTask(
+        name=task_name,
+        domino_job_config=config,
+        inputs={
+            "file_path": str
+        },  # Declaring the path as an input despite inlining for easier auditing
+        outputs={file.stem: filetype(file)}, # pyright: ignore[reportArgumentType]
+    )
+    # Return the task object itself plus any input kwargs to be passed to `Workflow.add_entity`
+    return {"entity": job, "file_path": full_path}
+
+
+def batch_job(
+    level: ProgramLevel,
+    deliverable: OutputDeliverable,
+    artifact: Artifact,
+    registry: Mapping[str, Node],
+) -> Mapping[str, Any]:
+    """Job that runs a statistical program to generate a deliverable"""
+
+    log.debug("Generating task object for %s@%s", deliverable.filename, level)
+    # Generate commands to rename files under /workflow/inputs
+    rename_cmds = [
+        f"mv /workflow/inputs/{item.filename} /workflow/inputs/{item.name}"
+        for item in deliverable.depends
+    ]
+    # Need to also rename the log file output since `<name>` is already taken for the generated deliverable file
+    rename_log = f"mv /workflow/outuputs/{deliverable.name}.log /workflow/outputs/log"
+    full_cmd = f"{' && '.join(rename_cmds)} && {deliverable.command} && {rename_log}"
+    branch = (
+        f"{level}/{deliverable.name}" if level == ProgramLevel.STAGE else str(level)
+    )
+    config = DominoJobConfig(
+        Command=full_cmd, MainRepoGitRef=GitRef(Type="branches", Value=branch)
+    )
+    log.debug("Rendered Domino job config: %s", config)
+
+    config.resolve_job_properties()
+    input_defs: dict[str, FlyteFile[Any]] = {
+        item.name: filetype(item.filename) for item in deliverable.depends
+    }
+    log.debug("Input definitions: %s", input_defs)
+
+    output_defs = {
+        deliverable.name: artifact.File(str(deliverable.filename)),
+        "log": artifact.File(f"{deliverable.name}.log"),
+    }
+    log.debug("Output definitions: %s", output_defs)
+
+    job = DominoJobTask(
+        name=deliverable.name,
+        domino_job_config=config,
+        inputs=input_defs, # pyright: ignore[reportArgumentType]
+        outputs=output_defs, # pyright: ignore[reportArgumentType]
+    )
+    # For each dependency, get the node and the associated output and assign to the task input
+    input_vals = {
+        item.name: registry[item_key(item)].outputs[item.name]
+        for item in deliverable.depends
+    }
+
+    kwargs = {"entity": job, **input_vals}
+    log.debug("Task kwargs: %s", kwargs)
+    return kwargs
+
+
+def create_workflow(
+    name: str, level: ProgramLevel, config: ResolvedBatchConfig
+) -> Workflow:
+    log.info("Generating Flyte workflow")
+    workflow = Workflow(name)
+
+    nodes = {}
+    results = Artifact(f"{name} results", type=DATA)
+
+    log.debug("Generating copy tasks")
+    for item in config.inputs:
+        key = item_key(item)
+        node = workflow.add_entity(**copy_job(item))
+        nodes[key] = node
+
+    log.debug("Generating batch tasks")
+    for item in config.outputs:
+        key = item_key(item)
+        node = workflow.add_entity(
+            **batch_job(level, deliverable=item, artifact=results, registry=nodes)
+        )
+        workflow.add_workflow_output(item.name, node.outputs[item.name])
+        workflow.add_workflow_output(f"{item.name}_log", node.outputs["log"])
+        nodes[key] = node
+
+    return workflow
