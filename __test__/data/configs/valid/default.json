@@ -1,8 +1,8 @@
 {
     "environments": {
-        "py": "6862e3ab18cd5d5cbd36a1fd",
-        "sas": "6862e3ab18cd5d5cbd36a1fd",
-        "R": "6862e3ab18cd5d5cbd36a1fd"
+        ".py": "6862e3ab18cd5d5cbd36a1fd",
+        ".sas": "6862e3ab18cd5d5cbd36a1fd",
+        ".R": "6862e3ab18cd5d5cbd36a1fd"
     },
     "snapshots": {
         "SDTM": {

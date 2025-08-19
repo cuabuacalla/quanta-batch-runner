@@ -124,3 +124,27 @@ def test_valid_configs(file: Path, expected: BatchConfig):
     loaded = config.load(file)
     loaded.validate()
     assert loaded == expected
+
+
+@pytest.mark.parametrize(
+    ["file", "expected"],
+    [
+        pytest.param(
+            CONFIGS / "valid" / "default.json",
+            "31d07091c892e436668032ef2a545311",
+            id="Default",
+        ),
+        pytest.param(
+            CONFIGS / "valid" / "condensed.json",
+            "31d07091c892e436668032ef2a545311",
+            id="No formatting",
+        ),
+        pytest.param(
+            CONFIGS / "valid" / "reordered.json",
+            "31d07091c892e436668032ef2a545311",
+            id="Reordered keys",
+        ),
+    ],
+)
+def test_config_version(file: Path, expected):
+    assert config.version(file) == expected

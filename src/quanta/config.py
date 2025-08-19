@@ -124,13 +124,19 @@ class BatchConfig:
 class ResolvedBatchConfig(BatchConfig):
     """Similar to `BatchConfig` except all values have been resolved against Domino (such as dataset/snapshot names)"""
 
-    snapshots: Mapping[  # pyright: ignore [reportIncompatibleVariableOverride]
-        str, ResolvedSnapshotConfig
-    ]
+def version(file: Path) -> str:
+    """
+    Generates a consistent version identifier for a given config file.
 
-    output_dataset: (  # pyright: ignore [reportIncompatibleVariableOverride]
-        DominoDataset
-    )
+    To avoid hashing nested Python objects, the contents of the config file are hashed instead.
+    To avoid the hash changing due to whitespace differences, the loaded contents are re-serialized back into a string.
+    Also, to avoid the hash changing if someone re-orders the JSON keys, the serialized output is sorted.
+    """
+
+    with open(file) as fp:
+        data = json.load(fp)
+    data_str = json.dumps(data, sort_keys=True)
+    return hashlib.md5(data_str.encode()).hexdigest()
 
 
 def load(config_path: Path) -> BatchConfig:
