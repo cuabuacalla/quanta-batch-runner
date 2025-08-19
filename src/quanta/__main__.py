@@ -5,6 +5,10 @@ from collections.abc import Collection
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from flytekit import Config, FlyteRemote
+
+from quanta import flows
+
 from . import config
 from .config import ProgramLevel
 from .domino_ import Domino
@@ -62,6 +66,16 @@ def main():
     )
 
     resolved = config.resolve(domino, batch_config)
+    name = f"{args.level}:{args.deliverables or 'full'}"
+    workflow = flows.create_workflow(name, args.level, resolved)
+    remote = FlyteRemote(
+        config=Config.auto(),
+        default_domain="development",
+        default_project=os.environ["FLYTE_DEFAULT_PROJECT"],
+    )
+    remote_workflow = remote.register_workflow(workflow, version=resolved.version)
+    submitted = remote.execute(remote_workflow, {})
+    log.info("View workflow progress at: %s", submitted.execution_url)
 
 
 if __name__ == "__main__":
