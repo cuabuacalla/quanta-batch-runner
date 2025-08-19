@@ -6,34 +6,38 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import config
+from .config import ProgramLevel
 from .domino_ import Domino
 
-logging.basicConfig()
+log = logging.getLogger()
 
 
 @dataclass(frozen=True, kw_only=True)
 class Args:
+    debug: bool
+    config: Path
     level: ProgramLevel
     deliverables: Collection[str] = field(default_factory=list[str])
 
 
 def arguments() -> Args:
-    parser = argparse.ArgumentParser(description="Execute batch run using Domino Flows")
+    parser = argparse.ArgumentParser(
+        description="Execute batch run using Domino Flows",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
     parser.add_argument(
         "deliverables",
         type=list[str],
         nargs="*",
-        help="Optional subset of deliverables to run",
+        help="Optional subset of deliverables to run. Leave empty to run all deliverables specified in the config file",
     )
     parser.add_argument(
-        "--log-level",
-        type=str,
-        choices=["INFO", "DEBUG"],
-        default="INFO",
-        help="Log level for the runner script, NOT the workflow jobs themselves",
+        "--debug",
+        action="store_true",
+        help="Turn on debug logging for the runner script. NOTE: This does NOT affect the log level of the workflow jobs themselves",
     )
     parser.add_argument(
-        "--config-file",
+        "--config",
         type=Path,
         default=Path("batch.json"),
         help="Path to the configuration file to use for the batch run",
@@ -50,7 +54,8 @@ def arguments() -> Args:
 
 def main():
     args = arguments()
-    batch_config = config.load(args.config_file)
+    logging.basicConfig(level=logging.DEBUG if args.debug else logging.INFO)
+    batch_config = config.load(args.config)
     domino = Domino(
         os.environ["DOMINO_PROJECT_OWNER"],
         os.environ["DOMINO_PROJECT_NAME"],
