@@ -11,7 +11,7 @@ readme = "README.md"
 license = { text = "Proprietary" }
 
 [project.scripts]
-quanta = "quanta.__main__:main"
+batch = "quanta.__main__:main"
 
 [build-system]
 requires = ["pdm-backend"]
@@ -25,6 +25,7 @@ addopts = ["--import-mode", "importlib"]
 pythonVersion = "3.10"
 reportMissingTypeStubs = false
 reportUnusedCallResult = false
+reportExplicitAny = false
 
 [tool.isort]
 profile = "black"
