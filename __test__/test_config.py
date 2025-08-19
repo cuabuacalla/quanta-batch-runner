@@ -9,7 +9,6 @@ from quanta.config import (
     Deliverable,
     DependencyNotFoundError,
     MissingEnvironmentError,
-    ResolvedBatchConfig,
     SnapshotConfig,
 )
 from quanta.util import ErrorT
@@ -54,6 +53,11 @@ CONFIGS = TEST_DATA / "configs"
             CONFIGS / "invalid" / "missing_deps.json",
             DependencyNotFoundError,
             id="Missing dependency definition",
+        ),
+        pytest.param(
+            CONFIGS / "invalid" / "unknown_executor.json",
+            ConfigError,
+            id="Unsupported program type",
         ),
     ],
 )

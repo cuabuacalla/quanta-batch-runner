@@ -5,6 +5,7 @@ import os
 from collections import defaultdict
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
+from enum import Enum
 from pathlib import Path
 
 from quanta.util import rethrow
@@ -24,6 +25,9 @@ class MissingEnvironmentError(ConfigError):
 
 class DependencyNotFoundError(ConfigError):
     pass
+
+EXECUTORS = {".py": "python", ".R": "Rscript", ".sas": "sas"}
+"Mapping of file types to the interpreter/executor for running them"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -103,6 +107,8 @@ class BatchConfig:
                     raise MissingEnvironmentError(
                         f"No environment configured for {program_type}",
                     )
+                if program_type not in EXECUTORS:
+                    raise ConfigError(f"Unsupported program type: {program_type}")
 
         log.debug("Checking all dependencies are resolvable")
         for item in self.deliverables:
