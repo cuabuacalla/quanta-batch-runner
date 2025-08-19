@@ -1,12 +1,12 @@
 import hashlib
 import json
 import logging
-import os
-from collections import defaultdict
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
+from typing import Final, Protocol, TypeVar
+
 from typing_extensions import override
 
 from quanta.util import rethrow
@@ -73,7 +73,7 @@ class ResolvedSnapshotConfig:
     """The same thing as `flytekitplugins.domino.task.DatasetSnapshot` but redefined here to avoid the import overhead"""
 
     dataset: DominoDataset
-    snapshot_version: int
+    version: int
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -280,5 +280,5 @@ def resolve_snapshot(
 
     return ResolvedSnapshotConfig(
         dataset=DominoDataset(name=snapshot.dataset, id=dataset["id"]),
-        snapshot_version=snapshot_details["version"],
+        version=snapshot_details["version"],
     )
