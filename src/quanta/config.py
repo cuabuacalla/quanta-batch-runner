@@ -147,8 +147,91 @@ class BatchConfig:
 
 
 @dataclass(frozen=True, kw_only=True)
-class ResolvedBatchConfig(BatchConfig):
+class InputDeliverable:
+    """
+    A specific variant of `Deliverable` that is an input.
+    Contains a snapshot but no program.
+    """
+
+    name: str
+    group: str
+    filename: Path
+    snapshot: ResolvedSnapshotConfig
+
+    @classmethod
+    def from_config(
+        cls, deliverable: Deliverable, snapshots: Mapping[str, ResolvedSnapshotConfig]
+    ) -> "InputDeliverable":
+        if not deliverable.snapshot:
+            raise ValueError("Input deliverable must have source snapshot defined")
+        return cls(
+            name=deliverable.name,
+            group=deliverable.group,
+            filename=deliverable.filename,
+            snapshot=snapshots[deliverable.snapshot],
+        )
+
+
+ResolvedDeliverable = TypeVar(
+    "ResolvedDeliverable",
+    InputDeliverable,
+    "OutputDeliverable",
+)
+
+
+@dataclass(frozen=True, kw_only=True)
+class OutputDeliverable:
+    """
+    A specific variant of `Deliverable` that is an output/generated.
+    Contains a program and dependencies, but no snapshot.
+    """
+
+    name: str
+    group: str
+    filename: Path
+    command: str
+    """
+    Command line for executing the program.
+    This includes the 'executor' used to run the program (i.e. `python`/`Rscript`/`sas`),
+    as well as the path to the program relative to the main repo root.
+    """
+    environment: str
+    depends: Collection[ResolvedDeliverable]
+
+    @classmethod
+    def from_config(
+        cls,
+        deliverable: Deliverable,
+        registry: Mapping[str, ResolvedDeliverable],
+        envs: Mapping[str, str],
+    ) -> "OutputDeliverable":
+        if not deliverable.program:
+            raise ValueError("Output deliverable must have a program defined")
+        if not deliverable.depends:
+            raise ValueError("Output deliverable must have dependencies defined")
+
+        program_type = deliverable.program.suffix
+        executor = EXECUTORS[program_type]
+
+        return cls(
+            name=deliverable.name,
+            group=deliverable.group,
+            filename=deliverable.filename,
+            command=f"{executor} {PROGRAM_PATH}/{deliverable.program}",
+            depends=[registry[item] for item in deliverable.depends],
+            environment=envs[program_type],
+        )
+
+
+@dataclass(frozen=True, kw_only=True)
+class ResolvedBatchConfig:
     """Similar to `BatchConfig` except all values have been resolved against Domino (such as dataset/snapshot names)"""
+
+    inputs: Collection[InputDeliverable]
+    outputs: Collection[OutputDeliverable]
+    output_dataset: DominoDataset
+    version: str
+
 
 def version(file: Path) -> str:
     """
@@ -223,11 +306,30 @@ def resolve(domino: Domino, config: BatchConfig) -> ResolvedBatchConfig:
     output_dataset = DominoDataset(
         name=found_output_dataset["name"], id=found_output_dataset["id"]
     )
+
+    # Create resolved inputs first since they have no dependencies
+    inputs = [
+        InputDeliverable.from_config(item, snapshots)
+        for item in config.deliverables
+        if item.snapshot
+    ]
+    # Generate the initial registry from the resolved inputs
+    registry: Mapping[str, ResolvedDeliverable] = {
+        item_key(item): item for item in inputs
+    }
+    # Go through and resolve each output one by one, updating the registry as we go
+    outputs = []
+    for item in config.deliverables:
+        if item.program:
+            output = OutputDeliverable.from_config(item, registry, config.environments)
+            outputs.append(output)
+            registry[item_key(output)] = output
+
     return ResolvedBatchConfig(
-        environments=config.environments,
-        snapshots=snapshots,
         output_dataset=output_dataset,
-        deliverables=config.deliverables,
+        inputs=inputs,
+        outputs=outputs,
+        version=config.version,
     )
 
 
