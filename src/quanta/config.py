@@ -59,7 +59,10 @@ class DominoDataset:
 
 @dataclass(frozen=True, kw_only=True)
 class ResolvedSnapshotConfig:
-    """The same thing as `flytekitplugins.domino.task.DatasetSnapshot` but redefined here to avoid the import overhead"""
+    """
+    The same thing as `flytekitplugins.domino.task.DatasetSnapshot`,
+    but redefined here to avoid the import overhead
+    """
 
     dataset: DominoDataset
     version: int
@@ -85,9 +88,6 @@ class Deliverable:
     Must correspond to an entry defined in the `snapshots` section of the config file.
     Only used for inputs
     """
-
-
-DeliverableGroup = Mapping[str, Deliverable]
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -185,7 +185,7 @@ class OutputDeliverable:
     as well as the path to the program relative to the main repo root.
     """
     environment: str
-    depends: Collection[ResolvedDeliverable]
+    depends: Collection[ResolvedDeliverable]  # pyright: ignore[reportGeneralTypeIssues]
 
     @classmethod
     def from_config(
@@ -310,7 +310,7 @@ def resolve(domino: Domino, config: BatchConfig) -> ResolvedBatchConfig:
         if item.program:
             output = OutputDeliverable.from_config(item, registry, config.environments)
             outputs.append(output)
-            registry[item_key(output)] = output
+            registry[item_key(output)] = output  # pyright: ignore[reportArgumentType]
 
     return ResolvedBatchConfig(
         output_dataset=output_dataset,

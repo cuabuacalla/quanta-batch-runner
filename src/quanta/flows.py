@@ -57,7 +57,7 @@ def copy_job(deliverable: InputDeliverable) -> Mapping[str, Any]:
         inputs={
             "file_path": str
         },  # Declaring the path as an input despite inlining for easier auditing
-        outputs={file.stem: filetype(file)}, # pyright: ignore[reportArgumentType]
+        outputs={file.stem: filetype(file)},  # pyright: ignore[reportArgumentType]
     )
     # Return the task object itself plus any input kwargs to be passed to `Workflow.add_entity`
     return {"entity": job, "file_path": full_path}
@@ -103,8 +103,8 @@ def batch_job(
     job = DominoJobTask(
         name=deliverable.name,
         domino_job_config=config,
-        inputs=input_defs, # pyright: ignore[reportArgumentType]
-        outputs=output_defs, # pyright: ignore[reportArgumentType]
+        inputs=input_defs,  # pyright: ignore[reportArgumentType]
+        outputs=output_defs,  # pyright: ignore[reportArgumentType]
     )
     # For each dependency, get the node and the associated output and assign to the task input
     input_vals = {

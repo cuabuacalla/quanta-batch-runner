@@ -7,9 +7,7 @@ from pathlib import Path
 
 from flytekit import Config, FlyteRemote
 
-from quanta import flows
-
-from . import config
+from . import config, flows
 from .config import ProgramLevel
 from .domino_ import Domino
 
