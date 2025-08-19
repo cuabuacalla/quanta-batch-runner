@@ -13,8 +13,7 @@ logging.basicConfig()
 
 @dataclass(frozen=True, kw_only=True)
 class Args:
-    log_level: str = "INFO"
-    config_file: Path
+    level: ProgramLevel
     deliverables: Collection[str] = field(default_factory=list[str])
 
 
@@ -38,6 +37,12 @@ def arguments() -> Args:
         type=Path,
         default=Path("batch.json"),
         help="Path to the configuration file to use for the batch run",
+    )
+    parser.add_argument(
+        "--level",
+        type=ProgramLevel,
+        default=ProgramLevel.STAGE,
+        help="The execution level of the batch run",
     )
     args = parser.parse_args()
     return Args(**vars(args))

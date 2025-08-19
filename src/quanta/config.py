@@ -7,6 +7,7 @@ from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
+from typing_extensions import override
 
 from quanta.util import rethrow
 
@@ -26,8 +27,31 @@ class MissingEnvironmentError(ConfigError):
 class DependencyNotFoundError(ConfigError):
     pass
 
+
+class DeliverableProto(Protocol):
+    name: Final[str]
+    group: Final[str]
+    filename: Final[Path]
+
+
+def item_key(deliverable: DeliverableProto) -> str:
+    return f"{deliverable.group}.{deliverable.name}"
+
+
 EXECUTORS = {".py": "python", ".R": "Rscript", ".sas": "sas"}
 "Mapping of file types to the interpreter/executor for running them"
+
+PROGRAM_PATH = "main/pgm"
+"The relative path where programs to be run are found within the main git repository"
+
+
+class ProgramLevel(Enum):
+    STAGE = "stage"
+    PROD = "prod"
+
+    @override
+    def __str__(self) -> str:
+        return self.value
 
 
 @dataclass(frozen=True, kw_only=True)
