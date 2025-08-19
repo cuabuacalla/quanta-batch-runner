@@ -1,3 +1,4 @@
+import hashlib
 import json
 import logging
 import os
@@ -51,15 +52,22 @@ class ResolvedSnapshotConfig:
 class Deliverable:
     """A batch run deliverable. Could be SDTM, ADaM, TFL, etc"""
 
-    # The file name of the deliverable (ex: ADSL.sas7bdat)
+    name: str
+    "The deliverable name (i.e. `adsl`)"
+    group: str
+    "The category of the deliverable (i.e. `SDTM`, `ADaM`, `TFL`, etc)"
     filename: Path
-    # The program used to generate the deliverable (ex: ADSL.sas). Not used for inputs
-    program: str | None = None
-    # List of other deliverables that this deliverable requires. Not used for inputs
+    "The file name of the deliverable (i.e. `adsl.sas7bdat`)"
+    program: Path | None = None
+    "The program used to generate the deliverable (i.e. `ADSL.sas`). Not used for inputs"
     depends: Collection[str] = field(default_factory=list[str])
-    # The name of the snapshot defined in the `snapshots` section of the config file that this deliverable originates from.
-    # Only used for inputs
+    "List of other deliverables that this deliverable requires. Not used for inputs"
     snapshot: str | None = None
+    """
+    The name of the snapshot that this deliverable originates from.
+    Must correspond to an entry defined in the `snapshots` section of the config file.
+    Only used for inputs
+    """
 
 
 DeliverableGroup = Mapping[str, Deliverable]
@@ -67,23 +75,16 @@ DeliverableGroup = Mapping[str, Deliverable]
 
 @dataclass(frozen=True, kw_only=True)
 class BatchConfig:
-    # Mapping of file extensions to the appropriate Domino compute environments to use for those programs
     environments: Mapping[str, str]
-    # Mapping of names to snapshots to use for input data
+    "Mapping of file extensions to the corresponding Domino environment to use for programs of that type"
     snapshots: Mapping[str, SnapshotConfig]
-    # The name of the Domino dataset to export the outputs of the batch run to
+    "Mapping of names to snapshots to use for input data"
     output_dataset: str
-    # Mapping of deliverable types (i.e. SDTM, ADaM) and names to their definitions
-    deliverables: Mapping[str, DeliverableGroup]
-
-    def env(self, program: str) -> str:
-        """Looks up the appropriate Domino environment for the given file extension/type"""
-        return self.environments[Path(program).suffix.removeprefix(".")]
-
-    def resolve(self, depend: str) -> Deliverable:
-        """Looks up a deliverable dependency (ex: `SDTM.DM`) and returns the corresponding deliverable"""
-        group, name = depend.split(".")
-        return self.deliverables[group][name]
+    "The name of the Domino dataset to export the outputs of the batch run to"
+    deliverables: Collection[Deliverable]
+    "Collection of deliverable definitions (i.e. SDTM, ADaM)"
+    version: str
+    "A unique version string representing the particular config instance. Used to version the generated Workflow object"
 
     def validate(self):
         """
@@ -92,30 +93,25 @@ class BatchConfig:
             - All dependencies listed for deliverables are defined in the config
         """
         log.info("Validating batch run config")
-        deliverables = [
-            item for group in self.deliverables.values() for item in group.values()
-        ]
+        deliverable_map = {item_key(item): item for item in self.deliverables}
 
         log.debug("Validating environments")
-        for item in deliverables:
-            if item.program is not None:
-                with rethrow(
-                    KeyError,
-                    as_=MissingEnvironmentError,
-                    message=f"No environment configured for {Path(item.program).suffix}",
-                ):
-                    self.env(item.program)
+        for item in self.deliverables:
+            if item.program:
+                program_type = Path(item.program).suffix
+                if program_type not in self.environments:
+                    raise MissingEnvironmentError(
+                        f"No environment configured for {program_type}",
+                    )
 
         log.debug("Checking all dependencies are resolvable")
-        for item in deliverables:
+        for item in self.deliverables:
             if item.depends:
                 for dependency in item.depends:
-                    with rethrow(
-                        KeyError,
-                        as_=DependencyNotFoundError,
-                        message=f"Could not resolve dependency {dependency}",
-                    ):
-                        self.resolve(dependency)
+                    if dependency not in deliverable_map:
+                        raise DependencyNotFoundError(
+                            f"Could not resolve dependency {dependency}"
+                        )
 
         log.info("Batch run config is valid")
 
@@ -140,11 +136,17 @@ def version(file: Path) -> str:
 
 
 def load(config_path: Path) -> BatchConfig:
+    """
+    Loads a batch config from a file.
+
+    This function merely reads the contents into the shape of a `BatchConfig` object,
+    it does not perform any validation or resolution.
+    """
     log.info("Loading batch config from %s", config_path)
     with open(config_path, "r", encoding="utf8") as fp:
         data = json.load(fp)
 
-    required_keys = BatchConfig.__dataclass_fields__.keys()
+    required_keys = ["output_dataset", "deliverables", "environments", "snapshots"]
     missing = required_keys - data.keys()
 
     if missing:
@@ -154,21 +156,28 @@ def load(config_path: Path) -> BatchConfig:
         name: SnapshotConfig(**spec) for name, spec in data["snapshots"].items()
     }
 
-    groups = defaultdict(dict)
+    items = []
     for group_name, group in data["deliverables"].items():
         for deliverable_name, spec in group.items():
-            spec["filename"] = Path(
-                spec["filename"]
-            )  # Ugly hack since stdlib dataclass doesn't have field converters
-            groups[group_name][deliverable_name] = Deliverable(
-                name=deliverable_name, **spec
+            filename = Path(spec["filename"])
+            program = Path(spec["program"]) if "program" in spec else None
+            items.append(
+                Deliverable(
+                    group=group_name,
+                    name=deliverable_name,
+                    filename=filename,
+                    program=program,
+                    depends=spec.get("depends", []),
+                    snapshot=spec.get("snapshot"),
+                )
             )
 
     return BatchConfig(
         environments=data["environments"],
         snapshots=snapshots,
         output_dataset=data["output_dataset"],
-        deliverables=groups,
+        deliverables=items,
+        version=version(config_path),
     )
 
 

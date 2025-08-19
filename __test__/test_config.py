@@ -69,52 +69,62 @@ def test_invalid_configs(file: Path, error: type[ErrorT]):
         pytest.param(
             CONFIGS / "valid" / "default.json",
             BatchConfig(
+                version="31d07091c892e436668032ef2a545311",
                 environments={
-                    "py": "6862e3ab18cd5d5cbd36a1fd",
-                    "sas": "6862e3ab18cd5d5cbd36a1fd",
-                    "R": "6862e3ab18cd5d5cbd36a1fd",
+                    ".py": "6862e3ab18cd5d5cbd36a1fd",
+                    ".sas": "6862e3ab18cd5d5cbd36a1fd",
+                    ".R": "6862e3ab18cd5d5cbd36a1fd",
                 },
                 output_dataset="ADaM",
                 snapshots={"SDTM": SnapshotConfig(dataset="SDTM", tag="20250812")},
-                deliverables={
-                    "SDTM": {
-                        "DM": Deliverable(
-                            name="DM", filename=Path("dm.xpt"), snapshot="SDTM"
-                        ),
-                        "AE": Deliverable(
-                            name="AE", filename=Path("ae.xpt"), snapshot="SDTM"
-                        ),
-                        "LB": Deliverable(
-                            name="LB", filename=Path("lb.xpt"), snapshot="SDTM"
-                        ),
-                    },
-                    "ADAM": {
-                        "ADSL": Deliverable(
-                            name="ADSL",
-                            filename=Path("adsl.sas7bdat"),
-                            program="adsl.sas",
-                            depends=["SDTM.DM"],
-                        ),
-                        "ADAE": Deliverable(
-                            name="ADAE",
-                            filename=Path("adae.sas7bdat"),
-                            program="adae.sas",
-                            depends=["ADAM.ADSL", "SDTM.AE"],
-                        ),
-                        "ADLB": Deliverable(
-                            name="ADLB",
-                            filename=Path("adlb.sas7bdat"),
-                            program="adlb.sas",
-                            depends=["ADAM.ADSL", "SDTM.LB"],
-                        ),
-                        "ADLBHY": Deliverable(
-                            name="ADLBHY",
-                            filename=Path("adlbhy.sas7bdat"),
-                            program="adlbhy.sas",
-                            depends=["ADAM.ADLB"],
-                        ),
-                    },
-                },
+                deliverables=[
+                    Deliverable(
+                        group="SDTM",
+                        name="DM",
+                        filename=Path("dm.xpt"),
+                        snapshot="SDTM",
+                    ),
+                    Deliverable(
+                        group="SDTM",
+                        name="AE",
+                        filename=Path("ae.xpt"),
+                        snapshot="SDTM",
+                    ),
+                    Deliverable(
+                        group="SDTM",
+                        name="LB",
+                        filename=Path("lb.xpt"),
+                        snapshot="SDTM",
+                    ),
+                    Deliverable(
+                        group="ADAM",
+                        name="ADSL",
+                        filename=Path("adsl.sas7bdat"),
+                        program=Path("adsl.sas"),
+                        depends=["SDTM.DM"],
+                    ),
+                    Deliverable(
+                        group="ADAM",
+                        name="ADAE",
+                        filename=Path("adae.sas7bdat"),
+                        program=Path("adae.sas"),
+                        depends=["ADAM.ADSL", "SDTM.AE"],
+                    ),
+                    Deliverable(
+                        group="ADAM",
+                        name="ADLB",
+                        filename=Path("adlb.sas7bdat"),
+                        program=Path("adlb.sas"),
+                        depends=["ADAM.ADSL", "SDTM.LB"],
+                    ),
+                    Deliverable(
+                        group="ADAM",
+                        name="ADLBHY",
+                        filename=Path("adlbhy.sas7bdat"),
+                        program=Path("adlbhy.sas"),
+                        depends=["ADAM.ADLB"],
+                    ),
+                ],
             ),
             id="Default",
         )

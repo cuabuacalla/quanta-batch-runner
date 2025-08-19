@@ -6,7 +6,7 @@
         }
     },
     "environments": {
-        "R": "abcdef123456"
+        ".R": "abcdef123456"
     },
     "output_dataset": "TEST",
     "deliverables": {

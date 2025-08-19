@@ -7,6 +7,6 @@
     },
     "output_dataset": "TEST",
     "environments": {
-        "sas": "abcdef123456"
+        ".sas": "abcdef123456"
     }
 }

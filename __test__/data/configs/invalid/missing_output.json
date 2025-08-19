@@ -6,7 +6,7 @@
         }
     },
     "environments": {
-        "sas": "abcdef123456"
+        ".sas": "abcdef123456"
     },
     "deliverables": {
         "TEST": {}
