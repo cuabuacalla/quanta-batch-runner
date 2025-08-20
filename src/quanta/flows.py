@@ -73,14 +73,14 @@ def batch_job(
     log.debug("Generating task object for %s@%s", deliverable.filename, level)
     # Generate commands to rename files under /workflow/inputs
     rename_cmds = [
-        f"mv /workflow/inputs/{item.filename} /workflow/inputs/{item.name}"
+        f"mv /workflow/inputs/{item.name.lower()} /workflow/inputs/{item.filename}"
         for item in deliverable.depends
     ]
     # Need to also rename the log file output since `<name>` is already taken for the generated deliverable file
-    rename_log = f"mv /workflow/outuputs/{deliverable.name}.log /workflow/outputs/log"
+    rename_log = f"mv /workflow/outuputs/{deliverable.name.lower()}.log /workflow/outputs/log"
     full_cmd = f"{' && '.join(rename_cmds)} && {deliverable.command} && {rename_log}"
     branch = (
-        f"{level}/{deliverable.name}" if level == ProgramLevel.STAGE else str(level)
+        f"{level}/{deliverable.name.lower()}" if level == ProgramLevel.STAGE else str(level)
     )
     config = DominoJobConfig(
         Command=full_cmd, MainRepoGitRef=GitRef(Type="branches", Value=branch)
@@ -89,12 +89,12 @@ def batch_job(
 
     config.resolve_job_properties()
     input_defs: dict[str, FlyteFile[Any]] = {
-        item.name: filetype(item.filename) for item in deliverable.depends
+        item.name.lower(): filetype(item.filename) for item in deliverable.depends
     }
     log.debug("Input definitions: %s", input_defs)
 
     output_defs = {
-        deliverable.name: artifact.File(str(deliverable.filename)),
+        deliverable.name.lower(): artifact.File(str(deliverable.filename)),
         "log": artifact.File(f"{deliverable.name}.log"),
     }
     log.debug("Output definitions: %s", output_defs)
@@ -107,7 +107,7 @@ def batch_job(
     )
     # For each dependency, get the node and the associated output and assign to the task input
     input_vals = {
-        item.name: registry[item_key(item)].outputs[item.name]
+        item.name.lower(): registry[item_key(item)].outputs[item.name.lower()]
         for item in deliverable.depends
     }
 
@@ -137,8 +137,8 @@ def create_workflow(
         node = workflow.add_entity(
             **batch_job(level, deliverable=item, artifact=results, registry=nodes)
         )
-        workflow.add_workflow_output(item.name, node.outputs[item.name])
-        workflow.add_workflow_output(f"{item.name}_log", node.outputs["log"])
+        workflow.add_workflow_output(item.name.lower(), node.outputs[item.name.lower()])
+        workflow.add_workflow_output(f"{item.name.lower()}_log", node.outputs["log"])
         nodes[key] = node
 
     log.debug("Rendered workflow:\n %s", workflow)
