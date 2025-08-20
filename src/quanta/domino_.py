@@ -44,7 +44,7 @@ class Domino(DominoBase):
             auth_token,
             api_proxy,
         )
-        self.host = host
+        self.host = self._routes.host
 
     def list_datasets_v2(
         self, project_id: str | None = None

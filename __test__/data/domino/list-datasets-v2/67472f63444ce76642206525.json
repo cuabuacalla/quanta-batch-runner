@@ -1,0 +1,65 @@
+[
+  {
+    "id": "67472f66444ce76642206529",
+    "name": "PROTO_RX",
+    "description": "This is the default dataset provided for your project and will be available in all your executions. You can add/remove data, rename or delete this dataset.",
+    "projectId": "67472f63444ce76642206525",
+    "createdAt": "2024-11-27T14:40:38.143Z",
+    "snapshotIds": [
+      "67472f66444ce76642206528"
+    ],
+    "tags": {}
+  },
+  {
+    "id": "67472f9b444ce7664220652f",
+    "name": "SCRATCH",
+    "projectId": "67472f63444ce76642206525",
+    "createdAt": "2024-11-27T14:41:31.501Z",
+    "snapshotIds": [
+      "67472f9b444ce7664220652e"
+    ],
+    "tags": {}
+  },
+  {
+    "id": "67472fb4444ce76642206536",
+    "name": "STAGED",
+    "projectId": "67472f63444ce76642206525",
+    "createdAt": "2024-11-27T14:41:56.799Z",
+    "snapshotIds": [
+      "67472fb4444ce76642206535"
+    ],
+    "tags": {
+      "TEST": "67472fb4444ce76642206535"
+    }
+  },
+  {
+    "id": "67472fc2444ce7664220653b",
+    "name": "PROD",
+    "projectId": "67472f63444ce76642206525",
+    "createdAt": "2024-11-27T14:42:10.692Z",
+    "snapshotIds": [
+      "67472fc2444ce7664220653a",
+      "679c8cfa3a2d9d11298b45f2",
+      "67a0f1683a2d9d11298b513d",
+      "67a0f35e444ce76642209d70",
+      "67a0f6b83a2d9d11298b51a7",
+      "67a0f83f444ce76642209d94",
+      "67a0fc323a2d9d11298b51cc",
+      "67a0fc97444ce76642209d96",
+      "67a0fe2a444ce76642209db6",
+      "67a1076c3a2d9d11298b51f5",
+      "67a109663a2d9d11298b5213",
+      "67a10e883a2d9d11298b524b",
+      "67a122ac444ce76642209e03",
+      "67a125bd3a2d9d11298b5294",
+      "67d871933a2d9d11298bd6a6"
+    ],
+    "tags": {
+      "SDTM-results_67a0f50e444ce76642209d74_20250203_20-22-23": "67a125bd3a2d9d11298b5294",
+      "SDTM-results_67a0f50e444ce76642209d74_20250203_18-17-18": "67a109663a2d9d11298b5213",
+      "SDTM-results_67a0f50e444ce76642209d74_20250203_20-09-01": "67a122ac444ce76642209e03",
+      "SDTM-results_67a0f50e444ce76642209d74_20250203_18-43-15": "67a10e883a2d9d11298b524b",
+      "SDTM-results_67d85fbf444ce7664220ab47_20250317_18-52-59": "67d871933a2d9d11298bd6a6"
+    }
+  }
+]
