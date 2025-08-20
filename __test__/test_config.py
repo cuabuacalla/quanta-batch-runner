@@ -154,7 +154,15 @@ DELIVERABLES = {
                 environments=ENVIRONMENTS,
                 output_dataset="ADaM",
                 snapshots=SNAPSHOTS,
-                deliverables=list(DELIVERABLES.values()),
+                deliverables=[
+                    DELIVERABLES["DM"],
+                    DELIVERABLES["AE"],
+                    DELIVERABLES["LB"],
+                    DELIVERABLES["ADSL"],
+                    DELIVERABLES["ADAE"],
+                    DELIVERABLES["ADLB"],
+                    DELIVERABLES["ADLBHY"],
+                ],
             ),
             id="Default",
         )

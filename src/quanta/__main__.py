@@ -70,7 +70,7 @@ def main():
     workflow = flows.create_workflow(name, args.level, resolved)
     remote = FlyteRemote(
         config=Config.auto(),
-        default_domain="development",
+        default_domain="development",  # Value that pyflyte uses, no idea where it gets it from
         default_project=os.environ["FLYTE_DEFAULT_PROJECT"],
     )
     remote_workflow = remote.register_workflow(workflow, version=resolved.version)
