@@ -11,6 +11,20 @@ Command-line tool to orchestrate batch runs in Quanta using Domino Flows.
 4. `pdm run $SHELL` to activate a venv shell
 5. Script can be run as `batch` within the venv or externally using `pdm run batch`
   - See `batch --help` for usage details
+  - Tests can be run with `pdm run test`
+    - Coverage report will be in `htmlcov` folder
 
 ### Dependencies
 The program itself has no runtime dependencies beyond the Python standard library, Domino client, and Flyte libraries (including the Domino Flyte plugins). All of the runtime dependencies are present in the Domino Standard Environment image, so no additional installation or setup is required to use the tool within Domino.
+
+### Running in Domino
+#### In a workspace
+`/mnt/imported/code/quanta-batch-runner/batch` or `cd` to `/mnt/imported/code/quanta-batch-runner` then run `./batch`
+
+#### As a Domino job
+In the file dropdown, select the `quanta-batch-runner` repo, then type/select `batch`
+
+Note that the runner Domino job will exit after submitting the workflow.
+
+
+In all cases, the URL to the Flyte console (*not* the Flows UI within Domino) will be printed at the end like `pyflyte run`.
