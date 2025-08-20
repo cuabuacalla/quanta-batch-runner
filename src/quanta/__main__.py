@@ -83,10 +83,11 @@ def main():
     submitted = remote.execute(remote_workflow, {})
     _separator = "-" * 20
     print(
-        f"""{_separator}
-        View workflow progress at:
-        {submitted.execution_url}
-        {_separator}"""
+        f"""
+{_separator}
+View workflow progress at:
+{submitted.execution_url}
+{_separator}"""
     )
 
 
