@@ -8,8 +8,9 @@ from pathlib import Path
 from flytekit import Config, FlyteRemote
 
 from . import config, flows
-from .config import ProgramLevel
+from .config import ConfigError, ProgramLevel
 from .domino_ import Domino
+from .util import trap
 
 log = logging.getLogger()
 
@@ -54,6 +55,7 @@ def arguments() -> Args:
     return Args(**vars(args))
 
 
+@trap(ConfigError, logger=log, __exit=True)
 def main():
     args = arguments()
     logging.basicConfig(level=logging.DEBUG if args.debug else logging.INFO)

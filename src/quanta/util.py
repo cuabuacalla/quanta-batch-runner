@@ -1,10 +1,15 @@
 import contextlib
 import functools
+import logging
+import sys
+from logging import Logger
 from os import PathLike
 from pathlib import Path
 from typing import Final, Protocol, TypeVar
 
 from flytekit import FlyteFile
+
+log = logging.getLogger(__name__)
 
 ErrorT = TypeVar("ErrorT", bound=Exception, covariant=True)
 FileT = TypeVar("FileT")
@@ -22,6 +27,21 @@ def item_key(deliverable: DeliverableProto) -> str:
     similar to how users would namespace referencing other deliverables in the config (i.e. `SDTM.DM`)
     """
     return f"{deliverable.group}.{deliverable.name}"
+
+
+@contextlib.contextmanager
+def trap(*exceptions: type[ErrorT], logger: Logger = log, __exit: bool = False):
+    """
+    Context manager/decorator for catching errors gracefully.
+    Similar to `contextlib.suppress` but also logs the error.
+    Can optionally terminate the program after logging the error.
+    """
+    try:
+        yield
+    except exceptions as error:
+        logger.error(error)
+        if __exit:
+            sys.exit(1)
 
 
 @contextlib.contextmanager
