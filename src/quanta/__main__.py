@@ -4,7 +4,7 @@ import os
 from collections.abc import Collection
 from dataclasses import dataclass, field
 from pathlib import Path
-
+import hashlib
 from flytekit import Config, FlyteRemote
 
 from . import config, flows
@@ -79,11 +79,11 @@ def main():
     remote_workflow = remote.register_workflow(workflow, version=composite_version)
     submitted = remote.execute(remote_workflow, {})
     _separator = "-" * 20
-    log.info(
-        "%s\nView workflow progress at:\n %s\n%s",
-        _separator,
-        submitted.execution_url,
-        _separator,
+    print(
+        f"""{_separator}
+        View workflow progress at:
+        {submitted.execution_url}
+        {_separator}"""
     )
 
 
