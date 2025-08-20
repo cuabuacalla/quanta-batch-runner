@@ -5,7 +5,7 @@ from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
-from typing import TypeVar
+from typing import TypeAlias
 
 from typing_extensions import override
 
@@ -161,11 +161,8 @@ class InputDeliverable:
         )
 
 
-ResolvedDeliverable = TypeVar(
-    "ResolvedDeliverable",
-    InputDeliverable,
-    "OutputDeliverable",
-)
+# Have to use `TypeAlias` explicitly here due to forward ref
+ResolvedDeliverable: TypeAlias = "InputDeliverable | OutputDeliverable"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -185,7 +182,7 @@ class OutputDeliverable:
     as well as the path to the program relative to the main repo root.
     """
     environment: str
-    depends: Collection[ResolvedDeliverable]  # pyright: ignore[reportGeneralTypeIssues]
+    depends: Collection[ResolvedDeliverable]
 
     @classmethod
     def from_config(
