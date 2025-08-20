@@ -32,7 +32,7 @@ DATA_PATH = Path("/mnt/data")
 def copy_job(deliverable: InputDeliverable) -> Mapping[str, Any]:
     """Simple job that just copies files from a Domino dataset snapshot into the Flyte storage so they can be consumed by downstream tasks"""
     log.debug("Generating task object to ingest %s", deliverable.filename)
-    file = DATA_PATH / deliverable.filename
+    file = DATA_PATH/ deliverable.snapshot.dataset.name / deliverable.filename
     snapshot = deliverable.snapshot
     task_name = f"Copy {file.stem}"  # Have to leave out extension otherwise it messes up the display
     full_path = file.resolve().as_posix()
