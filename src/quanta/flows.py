@@ -1,9 +1,10 @@
+import hashlib
+import json
 import logging
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, TypeVar
-import json
-import hashlib
+
 from flytekit import FlyteFile, Workflow
 from flytekit.core.node import Node
 from flytekitplugins.domino.artifact import DATA, Artifact
@@ -33,7 +34,7 @@ DATA_PATH = Path("/mnt/data")
 def copy_job(deliverable: InputDeliverable) -> Mapping[str, Any]:
     """Simple job that just copies files from a Domino dataset snapshot into the Flyte storage so they can be consumed by downstream tasks"""
     log.debug("Generating task object to ingest %s", deliverable.filename)
-    file = DATA_PATH/ deliverable.snapshot.dataset.name / deliverable.filename
+    file = DATA_PATH / deliverable.snapshot.dataset.name / deliverable.filename
     snapshot = deliverable.snapshot
     task_name = f"Copy {file.stem}"  # Have to leave out extension otherwise it messes up the display
     full_path = file.resolve().as_posix()
@@ -78,10 +79,14 @@ def batch_job(
         for item in deliverable.depends
     ]
     # Need to also rename the log file output since `<name>` is already taken for the generated deliverable file
-    rename_log = f"mv /workflow/outuputs/{deliverable.name.lower()}.log /workflow/outputs/log"
+    rename_log = (
+        f"mv /workflow/outputs/{deliverable.name.lower()}.log /workflow/outputs/log"
+    )
     full_cmd = f"{' && '.join(rename_cmds)} && {deliverable.command} && {rename_log}"
     branch = (
-        f"{level}/{deliverable.name.lower()}" if level == ProgramLevel.STAGE else str(level)
+        f"{level}/{deliverable.name.lower()}"
+        if level == ProgramLevel.STAGE
+        else str(level)
     )
     config = DominoJobConfig(
         Command=full_cmd, MainRepoGitRef=GitRef(Type="branches", Value=branch)
@@ -152,4 +157,4 @@ def version(workflow: Workflow) -> str:
     configs = [task.task_config for task in tasks]
     config_strs = [json.dumps(config, sort_keys=True) for config in configs]
     config_bytes = [s.encode() for s in config_strs]
-    return hashlib.md5(b''.join(config_bytes)).hexdigest()
+    return hashlib.md5(b"".join(config_bytes)).hexdigest()
