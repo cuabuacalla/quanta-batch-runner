@@ -2,3 +2,15 @@
 
 Command-line tool to orchestrate batch runs in Quanta using Domino Flows.
 
+## Development Setup
+
+1. Install [`PDM`](https://pdm-project.org)
+2. Clone repo
+3. Run `pdm install`
+   - The Domino Flyte plugins require some additional steps outside of a workspace, inquire for details
+4. `pdm run $SHELL` to activate a venv shell
+5. Script can be run as `batch` within the venv or externally using `pdm run batch`
+  - See `batch --help` for usage details
+
+### Dependencies
+The program itself has no runtime dependencies beyond the Python standard library, Domino client, and Flyte libraries (including the Domino Flyte plugins). All of the runtime dependencies are present in the Domino Standard Environment image, so no additional installation or setup is required to use the tool within Domino.
