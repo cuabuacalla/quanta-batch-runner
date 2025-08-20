@@ -31,7 +31,11 @@ reportExplicitAny = false
 profile = "black"
 
 [dependency-groups]
-test = ["pytest>=8.4.1", "coverage[toml]>=7.10.3"]
+test = [
+    "pytest>=8.4.1",
+    "coverage[toml]>=7.10.3",
+]
+# These are to reproduce what's in a Domino environment so that Flyte + plugins work properly
 dev = [
     "rich-click>=1.8.9",
     "marshmallow-enum>=1.5.1",
@@ -40,3 +44,12 @@ dev = [
     "flytekit==1.15.4",
     "flytekitplugins-domino @ file:///${PROJECT_ROOT}/../flytekitplugins-domino.tar.gz",
 ]
+
+[tool.pdm.scripts]
+test = "coverage run -m pytest"
+
+[tool.coverage.run]
+branch = true
+
+[tool.coverage.report]
+format = "html"
