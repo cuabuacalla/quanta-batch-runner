@@ -46,10 +46,7 @@ dev = [
 ]
 
 [tool.pdm.scripts]
-test = "coverage run -m pytest"
+test = {shell = "coverage run -m pytest && coverage html"}
 
 [tool.coverage.run]
 branch = true
-
-[tool.coverage.report]
-format = "html"
