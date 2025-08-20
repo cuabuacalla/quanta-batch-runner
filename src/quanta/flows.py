@@ -25,7 +25,6 @@ FileT = TypeVar("FileT")
 
 log = logging.getLogger(__name__)
 
-NodeGroup = Mapping[str, Node]
 
 DATA_PATH = Path("/mnt/data")
 
