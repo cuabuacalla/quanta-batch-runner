@@ -2,7 +2,8 @@ import logging
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, TypeVar
-
+import json
+import hashlib
 from flytekit import FlyteFile, Workflow
 from flytekit.core.node import Node
 from flytekitplugins.domino.artifact import DATA, Artifact
@@ -143,3 +144,12 @@ def create_workflow(
 
     log.debug("Rendered workflow:\n %s", workflow)
     return workflow
+
+
+def version(workflow: Workflow) -> str:
+    """Returns a consistent version string for the generated workflow object"""
+    tasks = [node.flyte_entity for node in workflow.nodes]
+    configs = [task.task_config for task in tasks]
+    config_strs = [json.dumps(config, sort_keys=True) for config in configs]
+    config_bytes = [s.encode() for s in config_strs]
+    return hashlib.md5(b''.join(config_bytes)).hexdigest()

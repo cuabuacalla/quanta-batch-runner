@@ -68,12 +68,15 @@ def main():
     resolved = config.resolve(domino, batch_config)
     name = f"{args.level}:{args.deliverables or 'full'}"
     workflow = flows.create_workflow(name, args.level, resolved)
+    # Need to also version the generated workflow object due to weird edge cases and the inability to actually *delete* stuff from Flyte
+    workflow_version = flows.version(workflow)
+    composite_version = hashlib.md5(f"{resolved.version}{workflow_version}".encode()).hexdigest()
     remote = FlyteRemote(
         config=Config.auto(),
         default_domain="development",  # Value that pyflyte uses, no idea where it gets it from
         default_project=os.environ["FLYTE_DEFAULT_PROJECT"],
     )
-    remote_workflow = remote.register_workflow(workflow, version=resolved.version)
+    remote_workflow = remote.register_workflow(workflow, version=composite_version)
     submitted = remote.execute(remote_workflow, {})
     _separator = "-" * 20
     log.info(
