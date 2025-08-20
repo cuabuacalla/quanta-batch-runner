@@ -23,6 +23,7 @@ class DatasetRwSnapshotDto(DominoResponse):
 
 
 class ListEnvironmentsResponse(TypedDict):
+    # TODO: Use public list envs endpoint instead of whatever the Domino lib uses
     data: Collection[DominoResponse]
 
 

@@ -1,10 +1,11 @@
 import argparse
+import hashlib
 import logging
 import os
 from collections.abc import Collection
 from dataclasses import dataclass, field
 from pathlib import Path
-import hashlib
+
 from flytekit import Config, FlyteRemote
 
 from . import config, flows
@@ -42,7 +43,7 @@ def arguments() -> Args:
     parser.add_argument(
         "--config",
         type=Path,
-        default=Path("batch.json"),
+        default=Path("/mnt/code/batch.json"),
         help="Path to the configuration file to use for the batch run",
     )
     parser.add_argument(
@@ -70,7 +71,9 @@ def main():
     workflow = flows.create_workflow(name, args.level, resolved)
     # Need to also version the generated workflow object due to weird edge cases and the inability to actually *delete* stuff from Flyte
     workflow_version = flows.version(workflow)
-    composite_version = hashlib.md5(f"{resolved.version}{workflow_version}".encode()).hexdigest()
+    composite_version = hashlib.md5(
+        f"{resolved.version}{workflow_version}".encode()
+    ).hexdigest()
     remote = FlyteRemote(
         config=Config.auto(),
         default_domain="development",  # Value that pyflyte uses, no idea where it gets it from
