@@ -1,17 +1,15 @@
 import json
 from collections.abc import Mapping
-from operator import itemgetter
 from pathlib import Path
 from typing import Any
-from unittest.mock import create_autospec, patch
+from unittest.mock import create_autospec
 
 import pytest
 
+from __test__ import TEST_DATA
 from quanta import config
 from quanta.config import DominoDataset, ResolvedSnapshotConfig, SnapshotConfig
 from quanta.domino_ import Domino
-
-from .. import TEST_DATA
 
 RESPONSES = TEST_DATA / "domino"
 
@@ -22,7 +20,7 @@ def load_responses(path: Path) -> Mapping[str, JsonDict]:
     responses = {}
     for file in path.iterdir():
         if file.is_file():
-            with open(file) as fp:
+            with open(file, encoding="utf8") as fp:
                 responses[file.stem] = json.load(fp)
     return responses
 
@@ -58,7 +56,7 @@ def domino() -> Domino:
         ),
     ],
 )
-def test_resolve_dataset(name, expected, domino: Domino):
+def test_resolve_dataset(name: str, expected: DominoDataset, domino: Domino):
     resolved = config.resolve_dataset(domino, name)
     assert DominoDataset(name=resolved["name"], id=resolved["id"]) == expected
 

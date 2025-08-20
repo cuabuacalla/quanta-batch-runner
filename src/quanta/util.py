@@ -60,6 +60,6 @@ def filetype(path: PathLike) -> FlyteFile[FileT]:
     def inner(suffix: str) -> FlyteFile[FileT]:
         """Inner function is decorated since we only care about the suffix not the whole path"""
         extension = suffix[1:]  # Strip `.` since `suffix` property includes it
-        return FlyteFile[TypeVar(extension)]
+        return FlyteFile[TypeVar(extension)]  # pyright: ignore[reportReturnType]
 
     return inner(Path(path).suffix)

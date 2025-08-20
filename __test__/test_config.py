@@ -186,7 +186,7 @@ def test_valid_configs(file: Path, expected: BatchConfig):
         ),
     ],
 )
-def test_config_version(file: Path, expected):
+def test_config_version(file: Path, expected: str):
     assert config.version(file) == expected
 
 

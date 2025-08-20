@@ -3,6 +3,9 @@ from typing import TypedDict
 
 from domino import Domino as DominoBase
 
+# The following classes are partially-typed JSON responses from the Domino API.
+# Only relevant fields from the response body are included for brevity
+
 
 class DominoResponse(TypedDict):
     id: str
