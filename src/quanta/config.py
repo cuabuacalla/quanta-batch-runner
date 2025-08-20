@@ -1,7 +1,7 @@
 import hashlib
 import json
 import logging
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
@@ -280,6 +280,35 @@ def load(config_path: Path) -> BatchConfig:
     )
 
 
+ResolvedDeliverables = tuple[
+    Collection[InputDeliverable], Collection[OutputDeliverable]
+]
+
+
+def resolve_dependencies(
+    deliverables: Iterable[Deliverable],
+    environments: Mapping[str, str],
+    snapshots: Mapping[str, ResolvedSnapshotConfig],
+) -> ResolvedDeliverables:
+    # Create resolved inputs first since they have no dependencies
+    inputs = [
+        InputDeliverable.from_config(item, snapshots)
+        for item in deliverables
+        if item.snapshot
+    ]
+    # Generate the initial registry from the resolved inputs
+    registry = {item_key(item): item for item in inputs}
+    # Go through and resolve each output one by one, updating the registry as we go
+    outputs = []
+    for item in deliverables:
+        if item.program:
+            output = OutputDeliverable.from_config(item, registry, environments)
+            outputs.append(output)
+            registry[item_key(output)] = output  # pyright: ignore[reportArgumentType]
+
+    return inputs, outputs
+
+
 def resolve(domino: Domino, config: BatchConfig) -> ResolvedBatchConfig:
     """Resolves all config values against Domino and itself"""
     config.validate()
@@ -293,21 +322,11 @@ def resolve(domino: Domino, config: BatchConfig) -> ResolvedBatchConfig:
         name=found_output_dataset["name"], id=found_output_dataset["id"]
     )
 
-    # Create resolved inputs first since they have no dependencies
-    inputs = [
-        InputDeliverable.from_config(item, snapshots)
-        for item in config.deliverables
-        if item.snapshot
-    ]
-    # Generate the initial registry from the resolved inputs
-    registry = {item_key(item): item for item in inputs}
-    # Go through and resolve each output one by one, updating the registry as we go
-    outputs = []
-    for item in config.deliverables:
-        if item.program:
-            output = OutputDeliverable.from_config(item, registry, config.environments)
-            outputs.append(output)
-            registry[item_key(output)] = output  # pyright: ignore[reportArgumentType]
+    inputs, outputs = resolve_dependencies(
+        config.deliverables,
+        config.environments,
+        snapshots,
+    )
 
     return ResolvedBatchConfig(
         output_dataset=output_dataset,
