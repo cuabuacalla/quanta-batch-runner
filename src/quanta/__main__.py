@@ -75,8 +75,12 @@ def main():
     )
     remote_workflow = remote.register_workflow(workflow, version=resolved.version)
     submitted = remote.execute(remote_workflow, {})
+    _separator = "-" * 20
     log.info(
-        "----------\nView workflow progress at: %s\n----------", submitted.execution_url
+        "%s\nView workflow progress at:\n %s\n%s",
+        _separator,
+        submitted.execution_url,
+        _separator,
     )
 
 
