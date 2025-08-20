@@ -22,8 +22,8 @@ class DatasetRwSnapshotDto(DominoResponse):
     version: int
 
 
-class ListEnvironmentsResponse(DominoResponse):
-    pass
+class ListEnvironmentsResponse(TypedDict):
+    data: Collection[DominoResponse]
 
 
 class Domino(DominoBase):
