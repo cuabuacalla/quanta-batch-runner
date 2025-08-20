@@ -142,4 +142,5 @@ def create_workflow(
         workflow.add_workflow_output(f"{item.name}_log", node.outputs["log"])
         nodes[key] = node
 
+    log.debug("Rendered workflow:\n %s", workflow)
     return workflow
