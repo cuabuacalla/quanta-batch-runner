@@ -101,7 +101,7 @@ def batch_job(
 
     output_defs = {
         deliverable.name.lower(): artifact.File(str(deliverable.filename)),
-        "log": artifact.File(f"{deliverable.name}.log"),
+        "log": artifact.File(f"{deliverable.name.lower()}.log"),
     }
     log.debug("Output definitions: %s", output_defs)
 
