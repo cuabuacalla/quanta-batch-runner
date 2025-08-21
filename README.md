@@ -2,6 +2,24 @@
 
 Command-line tool to orchestrate batch runs in Quanta using Domino Flows.
 
+### Current usage and options
+```shell
+usage: batch [-h] [--debug] [--config CONFIG] [--level LEVEL] [deliverables ...]
+
+Execute batch run using Domino Flows
+
+positional arguments:
+  deliverables     Optional subset of deliverables to run. Leave empty to run all deliverables specified in the config file
+                   (default: None)
+
+options:
+  -h, --help       show this help message and exit
+  --debug          Turn on debug logging for the runner script. NOTE: This does NOT affect the log level of the workflow jobs
+                   themselves (default: False)
+  --config CONFIG  Path to the configuration file to use for the batch run (default: /mnt/code/batch.json)
+  --level LEVEL    The execution level of the batch run (default: stage)
+```
+
 ## Development Setup
 
 1. Install [`PDM`](https://pdm-project.org)
