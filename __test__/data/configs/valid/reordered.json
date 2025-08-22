@@ -1,0 +1,62 @@
+{
+    "output_dataset": "ADaM",
+    "snapshots": {
+        "SDTM": {
+            "dataset": "SDTM",
+            "tag": "20250812"
+        }
+    },
+    "environments": {
+        ".sas": "6862e3ab18cd5d5cbd36a1fd",
+        ".R": "6862e3ab18cd5d5cbd36a1fd",
+        ".py": "6862e3ab18cd5d5cbd36a1fd"
+    },
+    "deliverables": {
+        "ADAM": {
+            "ADLBHY": {
+                "filename": "adlbhy.sas7bdat",
+                "program": "adlbhy.sas",
+                "depends": [
+                    "ADAM.ADLB"
+                ]
+            },
+            "ADSL": {
+                "filename": "adsl.sas7bdat",
+                "program": "adsl.sas",
+                "depends": [
+                    "SDTM.DM"
+                ]
+            },
+            "ADLB": {
+                "filename": "adlb.sas7bdat",
+                "program": "adlb.sas",
+                "depends": [
+                    "ADAM.ADSL",
+                    "SDTM.LB"
+                ]
+            },
+            "ADAE": {
+                "filename": "adae.sas7bdat",
+                "program": "adae.sas",
+                "depends": [
+                    "ADAM.ADSL",
+                    "SDTM.AE"
+                ]
+            }
+        },
+        "SDTM": {
+            "LB": {
+                "filename": "lb.xpt",
+                "snapshot": "SDTM"
+            },
+            "DM": {
+                "filename": "dm.xpt",
+                "snapshot": "SDTM"
+            },
+            "AE": {
+                "filename": "ae.xpt",
+                "snapshot": "SDTM"
+            }
+        }
+    }
+}

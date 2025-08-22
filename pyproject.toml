@@ -1,0 +1,52 @@
+[project]
+name = "quanta-batch-runner"
+version = "0.1.0"
+description = "Quanta Batch Runner"
+authors = [
+    { name = "Paul Hutchings", email = "paul.hutchings_ext@novartis.com" },
+]
+dependencies = []
+requires-python = ">=3.10,<3.11"
+readme = "README.md"
+license = { text = "Proprietary" }
+
+[project.scripts]
+batch = "quanta.__main__:main"
+
+[build-system]
+requires = ["pdm-backend"]
+build-backend = "pdm.backend"
+
+[tool.pytest.ini_options]
+testpaths = ["__test__"]
+addopts = ["--import-mode", "importlib"]
+
+[tool.basedpyright]
+pythonVersion = "3.10"
+reportMissingTypeStubs = false
+reportUnusedCallResult = false
+reportExplicitAny = false
+
+[tool.isort]
+profile = "black"
+
+[dependency-groups]
+test = [
+    "pytest>=8.4.1",
+    "coverage[toml]>=7.10.3",
+]
+# These are to reproduce what's in a Domino environment so that Flyte + plugins work properly
+dev = [
+    "rich-click>=1.8.9",
+    "marshmallow-enum>=1.5.1",
+    "setuptools>=80.9.0",
+    "dominodatalab>=1.4.8",
+    "flytekit==1.15.4",
+    "flytekitplugins-domino @ file:///${PROJECT_ROOT}/../flytekitplugins-domino.tar.gz",
+]
+
+[tool.pdm.scripts]
+test = {shell = "coverage run -m pytest && coverage html"}
+
+[tool.coverage.run]
+branch = true

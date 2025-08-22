@@ -1,0 +1,95 @@
+import argparse
+import hashlib
+import logging
+import os
+from collections.abc import Collection
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from flytekit import Config, FlyteRemote
+
+from . import config, flows
+from .config import ConfigError, ProgramLevel
+from .domino_ import Domino
+from .util import trap
+
+log = logging.getLogger()
+
+
+@dataclass(frozen=True, kw_only=True)
+class Args:
+    debug: bool
+    config: Path
+    level: ProgramLevel
+    deliverables: Collection[str] = field(default_factory=list[str])
+
+
+def arguments() -> Args:
+    parser = argparse.ArgumentParser(
+        description="Execute batch run using Domino Flows",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
+    parser.add_argument(
+        "deliverables",
+        type=list[str],
+        nargs="*",
+        help="Optional subset of deliverables to run. Leave empty to run all deliverables specified in the config file",
+    )
+    parser.add_argument(
+        "--debug",
+        action="store_true",
+        help="Turn on debug logging for the runner script. NOTE: This does NOT affect the log level of the workflow jobs themselves",
+    )
+    parser.add_argument(
+        "--config",
+        type=Path,
+        default=Path("/mnt/code/batch.json"),
+        help="Path to the configuration file to use for the batch run",
+    )
+    parser.add_argument(
+        "--level",
+        type=ProgramLevel,
+        default=ProgramLevel.STAGE,
+        help="The execution level of the batch run",
+    )
+    args = parser.parse_args()
+    return Args(**vars(args))
+
+
+@trap(ConfigError, logger=log, __exit=True)
+def main():
+    args = arguments()
+    logging.basicConfig(level=logging.DEBUG if args.debug else logging.INFO)
+    batch_config = config.load(args.config)
+    domino = Domino(
+        os.environ["DOMINO_PROJECT_OWNER"],
+        os.environ["DOMINO_PROJECT_NAME"],
+    )
+
+    resolved = config.resolve(domino, batch_config)
+    name = f"{args.level}:{args.deliverables or 'full'}"
+    workflow = flows.create_workflow(name, args.level, resolved)
+    # Need to also version the generated workflow object due to weird edge cases and the inability to actually *delete* stuff from Flyte
+    workflow_version = flows.version(workflow)
+    composite_version = hashlib.md5(
+        f"{resolved.version}{workflow_version}".encode()
+    ).hexdigest()
+    remote = FlyteRemote(
+        config=Config.auto(),
+        default_domain="development",  # Value that pyflyte uses, no idea where it gets it from
+        default_project=os.environ["FLYTE_DEFAULT_PROJECT"],
+    )
+    remote_workflow = remote.register_workflow(workflow, version=composite_version)
+    submitted = remote.execute(remote_workflow, {})
+    _separator = "-" * 20
+    print(
+        f"""
+{_separator}
+View workflow progress at:
+{submitted.execution_url}
+{_separator}"""
+    )
+
+
+if __name__ == "__main__":
+    main()

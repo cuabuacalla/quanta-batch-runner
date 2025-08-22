@@ -1,0 +1,9 @@
+{
+    "output_dataset": "TEST",
+    "environments": {
+        ".sas": "abcdef123456"
+    },
+    "deliverables": {
+        "TEST": {}
+    }
+}

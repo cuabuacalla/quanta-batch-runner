@@ -1,0 +1,14 @@
+{
+    "snapshots": {
+        "TEST": {
+            "dataset": "TEST",
+            "tag": "test"
+        }
+    },
+    "environments": {
+        ".sas": "abcdef123456"
+    },
+    "deliverables": {
+        "TEST": {}
+    }
+}
