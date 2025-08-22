@@ -28,13 +28,16 @@ FileT = TypeVar("FileT")
 log = logging.getLogger(__name__)
 
 
-DATA_PATH = Path("/mnt/data")
-
-
-def copy_job(deliverable: InputDeliverable) -> Mapping[str, Any]:
+def copy_job(level: ProgramLevel, deliverable: InputDeliverable) -> Mapping[str, Any]:
     """Simple job that just copies files from a Domino dataset snapshot into the Flyte storage so they can be consumed by downstream tasks"""
     log.debug("Generating task object to ingest %s", deliverable.filename)
-    file = DATA_PATH / deliverable.snapshot.dataset.name / deliverable.filename
+    # TODO: Handle the dataset path (local or imported) earlier in the process
+    # Assume imported dataset for inputs since they likely come from upstream Domino projects
+    dataset_path = Path("/mnt/imported/data", deliverable.snapshot.dataset.name)
+    if not dataset_path.exists():
+        # If imported dataset doesn't exist then it's a project dataset
+        dataset_path = Path("/mnt/data", deliverable.snapshot.dataset.name)
+    file = dataset_path / level.value / "main" / "data" / deliverable.filename
     snapshot = deliverable.snapshot
     task_name = f"Copy {file.stem}"  # Have to leave out extension otherwise it messes up the display
     full_path = file.resolve().as_posix()
@@ -134,7 +137,7 @@ def create_workflow(
     log.debug("Generating copy tasks")
     for item in config.inputs:
         key = item_key(item)
-        node = workflow.add_entity(**copy_job(item))
+        node = workflow.add_entity(**copy_job(level, item))
         nodes[key] = node
 
     log.debug("Generating batch tasks")

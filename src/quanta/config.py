@@ -339,7 +339,7 @@ def resolve(domino: Domino, config: BatchConfig) -> ResolvedBatchConfig:
 def resolve_environments(
     envs: Collection[ListEnvironmentsResponse], environments: Mapping[str, str]
 ):
-    env_ids = {env["id"] for env in envs['data']}
+    env_ids = {env["id"] for env in envs["data"]}
     for ext, env_id in environments.items():
         if env_id not in env_ids:
             raise MissingEnvironmentError(
