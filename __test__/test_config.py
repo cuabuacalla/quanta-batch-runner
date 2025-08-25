@@ -1,4 +1,4 @@
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from pathlib import Path
 
 import pytest
@@ -216,6 +216,12 @@ RESOLVED_DELIVERABLES = {
         filename=Path("ae.xpt"),
         snapshot=RESOLVED_SNAPSHOTS["SDTM"],
     ),
+    "LB": InputDeliverable(
+        name="LB",
+        group="SDTM",
+        filename=Path("lb.xpt"),
+        snapshot=RESOLVED_SNAPSHOTS["SDTM"],
+    ),
 }
 RESOLVED_DELIVERABLES["ADSL"] = OutputDeliverable(
     name="ADSL",
@@ -248,6 +254,22 @@ RESOLVED_DELIVERABLES["TEST2"] = OutputDeliverable(
     command="python main/pgm/test2.py",
     environment="6862e3ab18cd5d5cbd36a1fd",
     depends=[RESOLVED_DELIVERABLES["TEST1"]],
+)
+RESOLVED_DELIVERABLES["ADLB"] = OutputDeliverable(
+    name="ADLB",
+    group="ADAM",
+    filename=Path("adlb.sas7bdat"),
+    command="sas main/pgm/adlb.sas",
+    environment="6862e3ab18cd5d5cbd36a1fd",
+    depends=[RESOLVED_DELIVERABLES["ADSL"], RESOLVED_DELIVERABLES["LB"]],
+)
+RESOLVED_DELIVERABLES["ADLBHY"] = OutputDeliverable(
+    name="ADLBHY",
+    group="ADAM",
+    filename=Path("adlbhy.sas7bdat"),
+    command="sas main/pgm/adlbhy.sas",
+    environment="6862e3ab18cd5d5cbd36a1fd",
+    depends=[RESOLVED_DELIVERABLES["ADLB"]],
 )
 
 
@@ -299,4 +321,67 @@ def test_resolve_dependencies(
 ):
     assert (
         config.resolve_dependencies(deliverables, environments, snapshots) == expected
+    )
+
+
+@pytest.mark.parametrize(
+    ["deliverables", "environments", "snapshots", "subset", "expected"],
+    [
+        pytest.param(
+            [
+                DELIVERABLES["DM"],
+                DELIVERABLES["AE"],
+                DELIVERABLES["LB"],
+                DELIVERABLES["ADSL"],
+                DELIVERABLES["ADAE"],
+                DELIVERABLES["ADLB"],
+                DELIVERABLES["ADLBHY"],
+            ],
+            ENVIRONMENTS,
+            RESOLVED_SNAPSHOTS,
+            ["ADAM.ADAE"],
+            (
+                [RESOLVED_DELIVERABLES["DM"], RESOLVED_DELIVERABLES["AE"]],
+                [
+                    RESOLVED_DELIVERABLES["ADSL"],
+                    RESOLVED_DELIVERABLES["ADAE"],
+                ],
+            ),
+            id="Single",
+        ),
+        pytest.param(
+            [
+                DELIVERABLES["DM"],
+                DELIVERABLES["AE"],
+                DELIVERABLES["LB"],
+                DELIVERABLES["ADSL"],
+                DELIVERABLES["ADAE"],
+                DELIVERABLES["ADLB"],
+                DELIVERABLES["ADLBHY"],
+            ],
+            ENVIRONMENTS,
+            RESOLVED_SNAPSHOTS,
+            ["ADAM.ADLB", "ADAM.ADLBHY"],
+            (
+                [RESOLVED_DELIVERABLES["DM"], RESOLVED_DELIVERABLES["LB"]],
+                [
+                    RESOLVED_DELIVERABLES["ADSL"],
+                    RESOLVED_DELIVERABLES["ADLB"],
+                    RESOLVED_DELIVERABLES["ADLBHY"],
+                ],
+            ),
+            id="Multiple",
+        ),
+    ],
+)
+def test_resolve_dependencies_subsets(
+    deliverables: Iterable[Deliverable],
+    environments: Mapping[str, str],
+    snapshots: Mapping[str, ResolvedSnapshotConfig],
+    subset: Collection[str],
+    expected: ResolvedDeliverables,
+):
+    assert (
+        config.resolve_dependencies(deliverables, environments, snapshots, subset)
+        == expected
     )
