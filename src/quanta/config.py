@@ -100,8 +100,6 @@ class BatchConfig:
     "The name of the Domino dataset to export the outputs of the batch run to"
     deliverables: Collection[Deliverable]
     "Collection of deliverable definitions (i.e. SDTM, ADaM)"
-    version: str
-    "A unique version string representing the particular config instance. Used to version the generated Workflow object"
 
     def validate(self):
         """
@@ -216,7 +214,6 @@ class ResolvedBatchConfig:
     inputs: Collection[InputDeliverable]
     outputs: Collection[OutputDeliverable]
     output_dataset: DominoDataset
-    version: str
 
 
 def version(file: Path) -> str:
@@ -231,7 +228,9 @@ def version(file: Path) -> str:
     with open(file) as fp:
         data = json.load(fp)
     data_str = json.dumps(data, sort_keys=True)
-    return hashlib.md5(data_str.encode()).hexdigest()
+    result = hashlib.md5(data_str.encode()).hexdigest()
+    log.debug("Calculated config version: %s", result)
+    return result
 
 
 def load(config_path: Path) -> BatchConfig:
@@ -276,7 +275,6 @@ def load(config_path: Path) -> BatchConfig:
         snapshots=snapshots,
         output_dataset=data["output_dataset"],
         deliverables=items,
-        version=version(config_path),
     )
 
 
@@ -332,12 +330,11 @@ def resolve(domino: Domino, config: BatchConfig) -> ResolvedBatchConfig:
         output_dataset=output_dataset,
         inputs=inputs,
         outputs=outputs,
-        version=config.version,
     )
 
 
 def resolve_environments(
-    envs: Collection[ListEnvironmentsResponse], environments: Mapping[str, str]
+    envs: ListEnvironmentsResponse, environments: Mapping[str, str]
 ):
     env_ids = {env["id"] for env in envs["data"]}
     for ext, env_id in environments.items():

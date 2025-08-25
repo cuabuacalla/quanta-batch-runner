@@ -150,7 +150,6 @@ DELIVERABLES = {
         pytest.param(
             CONFIGS / "valid" / "default.json",
             BatchConfig(
-                version="31d07091c892e436668032ef2a545311",
                 environments=ENVIRONMENTS,
                 output_dataset="ADaM",
                 snapshots=SNAPSHOTS,

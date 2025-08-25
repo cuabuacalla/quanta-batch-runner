@@ -6,7 +6,7 @@ from collections.abc import Collection
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from flytekit import Config, FlyteRemote
+from flytekit import Config, FlyteRemote, Workflow
 
 from . import config, flows
 from .config import ConfigError, ProgramLevel
@@ -69,17 +69,15 @@ def main():
     resolved = config.resolve(domino, batch_config)
     name = f"{args.level}:{args.deliverables or 'full'}"
     workflow = flows.create_workflow(name, args.level, resolved)
-    # Need to also version the generated workflow object due to weird edge cases and the inability to actually *delete* stuff from Flyte
-    workflow_version = flows.version(workflow)
-    composite_version = hashlib.md5(
-        f"{resolved.version}{workflow_version}".encode()
-    ).hexdigest()
+
     remote = FlyteRemote(
         config=Config.auto(),
         default_domain="development",  # Value that pyflyte uses, no idea where it gets it from
         default_project=os.environ["FLYTE_DEFAULT_PROJECT"],
     )
-    remote_workflow = remote.register_workflow(workflow, version=composite_version)
+    remote_workflow = remote.register_workflow(
+        workflow, version=version(args.config, workflow)
+    )
     submitted = remote.execute(remote_workflow, {})
     _separator = "-" * 20
     print(
@@ -89,6 +87,19 @@ View workflow progress at:
 {submitted.execution_url}
 {_separator}"""
     )
+
+
+def version(config_file: Path, workflow: Workflow) -> str:
+    """
+    Produces a consistent version string for a config/workflow combination
+
+    Versioning the workflow in addition to the config is needed due to some weird edge cases,
+    which are complicated by the fact that you cannot overwrite or delete existing objects in Flyte.
+    """
+
+    config_version = config.version(config_file)
+    workflow_version = flows.version(workflow)
+    return hashlib.md5(f"{config_version}{workflow_version}".encode()).hexdigest()
 
 
 if __name__ == "__main__":
