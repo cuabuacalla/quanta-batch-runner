@@ -7,7 +7,6 @@ from pathlib import Path
 
 from .domino_ import DatasetRwDetailsV1, Domino, ListEnvironmentsResponse
 from .types_ import (
-    EXECUTORS,
     BatchConfig,
     ConfigError,
     Deliverable,
@@ -16,6 +15,7 @@ from .types_ import (
     InputDeliverable,
     MissingEnvironmentError,
     OutputDeliverable,
+    ProgramConfig,
     ResolvedBatchConfig,
     ResolvedDeliverable,
     ResolvedDeliverables,
@@ -23,6 +23,9 @@ from .types_ import (
     SnapshotConfig,
 )
 from .util import item_key, rethrow
+
+EXECUTORS = {".py": "python", ".R": "Rscript", ".sas": "sas"}
+"Mapping of file types to the interpreter/executor for running them"
 
 log = logging.getLogger(__name__)
 
@@ -126,6 +129,11 @@ def resolve_dependencies(
     snapshots: Mapping[str, ResolvedSnapshotConfig],
     subset: Collection[str] = (),
 ) -> ResolvedDeliverables:
+    program_configs = {
+        suffix: ProgramConfig(environment=environments[suffix], executor=executor)
+        for suffix, executor in EXECUTORS.items()
+    }
+
     # Generalize subsets so the default is the set of everything
     node_list = expand(set(subset or deliverables.keys()), deliverables)
     graph = {
@@ -148,7 +156,7 @@ def resolve_dependencies(
     outputs = []
     for item in ordered:
         if item.program:
-            output = OutputDeliverable.from_config(item, registry, environments)
+            output = OutputDeliverable.from_config(item, registry, program_configs)
             outputs.append(output)
             registry[item_key(output)] = output
 

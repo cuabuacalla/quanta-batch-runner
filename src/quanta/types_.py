@@ -6,14 +6,6 @@ from typing import NamedTuple, TypeAlias
 
 from typing_extensions import override
 
-from .util import item_key
-
-EXECUTORS = {".py": "python", ".R": "Rscript", ".sas": "sas"}
-"Mapping of file types to the interpreter/executor for running them"
-
-PROGRAM_PATH = "main/pgm"
-"The relative path where programs to be run are found within the main git repository"
-
 
 class ConfigError(Exception):
     pass
@@ -34,6 +26,12 @@ class ProgramLevel(Enum):
     @override
     def __str__(self) -> str:
         return self.value
+
+
+@dataclass(frozen=True, kw_only=True)
+class ProgramConfig:
+    environment: str
+    executor: str
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -158,6 +156,9 @@ class OutputDeliverable:
     Contains a program and dependencies, but no snapshot.
     """
 
+    __program_path = "main/pgm"
+    "The relative path where programs to be run are found within the main git repository"
+
     name: str
     group: str
     filename: Path
@@ -175,7 +176,7 @@ class OutputDeliverable:
         cls,
         deliverable: Deliverable,
         registry: Mapping[str, ResolvedDeliverable],
-        envs: Mapping[str, str],
+        program_configs: Mapping[str, ProgramConfig],
     ) -> "OutputDeliverable":
         if not deliverable.program:
             raise ValueError("Output deliverable must have a program defined")
@@ -183,15 +184,15 @@ class OutputDeliverable:
             raise ValueError("Output deliverable must have dependencies defined")
 
         program_type = deliverable.program.suffix
-        executor = EXECUTORS[program_type]
+        program_config = program_configs[program_type]
 
         return cls(
             name=deliverable.name,
             group=deliverable.group,
             filename=deliverable.filename,
-            command=f"{executor} {PROGRAM_PATH}/{deliverable.program}",
+            command=f"{program_config.executor} {cls.__program_path}/{deliverable.program}",
             depends=[registry[item] for item in deliverable.depends],
-            environment=envs[program_type],
+            environment=program_config.environment,
         )
 
 
