@@ -163,7 +163,9 @@ def resolve_dependencies(
     return ResolvedDeliverables(inputs, outputs)
 
 
-def resolve(domino: Domino, config: BatchConfig) -> ResolvedBatchConfig:
+def resolve(
+    domino: Domino, config: BatchConfig, subset: Collection[str]
+) -> ResolvedBatchConfig:
     """Resolves all config values against Domino and itself"""
 
     log.info("Resolving config values against Domino")
@@ -180,6 +182,7 @@ def resolve(domino: Domino, config: BatchConfig) -> ResolvedBatchConfig:
         config.deliverables,
         config.environments,
         snapshots,
+        subset,
     )
 
     return ResolvedBatchConfig(

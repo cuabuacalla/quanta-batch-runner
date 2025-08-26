@@ -26,7 +26,7 @@ class Args:
     debug: bool
     config: Path
     level: ProgramLevel
-    deliverables: Collection[str] = field(default_factory=list[str])
+    deliverables: Collection[str] = field(default_factory=tuple[str])
 
 
 def arguments() -> Args:
@@ -72,7 +72,7 @@ def main():
         os.environ["DOMINO_PROJECT_NAME"],
     )
 
-    resolved = config.resolve(domino, batch_config)
+    resolved = config.resolve(domino, batch_config, args.deliverables)
     name = f"{args.level}:{args.deliverables or 'full'}"
     workflow = flows.create_workflow(name, args.level, resolved)
 
