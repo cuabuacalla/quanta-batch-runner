@@ -150,6 +150,7 @@ def create_workflow(
         workflow.add_workflow_output(f"{item.name.lower()}_log", node.outputs["log"])
         nodes[key] = node
 
+    # TODO: Add workflow artifact export when 6.1.1 available
     log.debug("Rendered workflow:\n %s", workflow)
     return workflow
 
