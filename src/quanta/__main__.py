@@ -15,6 +15,9 @@ from .util import trap
 
 log = logging.getLogger()
 
+# Shut up the urllib3 loggers (mainly for debug mode)
+logging.getLogger("urllib3").propagate = False
+
 
 @dataclass(frozen=True, kw_only=True)
 class Args:
