@@ -368,6 +368,64 @@ def test_resolve_dependencies(
 
 
 @pytest.mark.parametrize(
+    ["items", "registry", "expected"],
+    [
+        pytest.param(
+            {DELIVERABLES["DM"]},
+            {"SDTM.DM": DELIVERABLES["DM"]},
+            {DELIVERABLES["DM"]},
+            id="Base case",
+        ),
+        pytest.param(
+            {DELIVERABLES["ADSL"]},
+            {
+                "SDTM.DM": DELIVERABLES["DM"],
+                "ADAM.ADSL": DELIVERABLES["ADSL"],
+                "TEST.TEST1": DELIVERABLES["TEST1"],
+            },
+            {DELIVERABLES["DM"], DELIVERABLES["ADSL"]},
+            id="Depth=1",
+        ),
+        pytest.param(
+            {DELIVERABLES["TEST2"]},
+            {
+                "SDTM.DM": DELIVERABLES["DM"],
+                "ADAM.ADSL": DELIVERABLES["ADSL"],
+                "TEST.TEST1": DELIVERABLES["TEST1"],
+                "TEST.TEST2": DELIVERABLES["TEST2"],
+            },
+            {DELIVERABLES["DM"], DELIVERABLES["TEST1"], DELIVERABLES["TEST2"]},
+            id="Depth>1",
+        ),
+        pytest.param(
+            {DELIVERABLES["ADLB"], DELIVERABLES["ADLBHY"]},
+            {
+                "SDTM.DM": DELIVERABLES["DM"],
+                "ADAM.ADSL": DELIVERABLES["ADSL"],
+                "SDTM.LB": DELIVERABLES["LB"],
+                "ADAM.ADLB": DELIVERABLES["ADLB"],
+                "TEST.TEST1": DELIVERABLES["TEST1"],
+            },
+            {
+                DELIVERABLES["DM"],
+                DELIVERABLES["LB"],
+                DELIVERABLES["ADSL"],
+                DELIVERABLES["ADLB"],
+                DELIVERABLES["ADLBHY"],
+            },
+            id="Multiple",
+        ),
+    ],
+)
+def test_expand(
+    items: Sequence[Deliverable],
+    registry: Mapping[str, Deliverable],
+    expected: Sequence[Deliverable],
+):
+    assert config.expand(items, registry) == expected
+
+
+@pytest.mark.parametrize(
     ["deliverables", "environments", "snapshots", "subset", "expected"],
     [
         pytest.param(

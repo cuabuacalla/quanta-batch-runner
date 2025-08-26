@@ -405,3 +405,18 @@ def resolve_snapshot(
         dataset=DominoDataset(name=snapshot.dataset, id=dataset["id"]),
         version=snapshot_details["version"],
     )
+
+
+def expand(
+    items: set[Deliverable], registry: Mapping[str, Deliverable]
+) -> set[Deliverable]:
+    """
+    Recursively expands a set of deliverables to all dependencies, including transients
+    """
+    depends = {registry[depend] for item in items for depend in item.depends}
+    # Base case is empty dependency list, return the items as-is
+    if not depends:
+        return items
+    # Otherwise recurse again to expand the dependencies
+    new_deps = depends - items
+    return items | expand(new_deps, registry)
