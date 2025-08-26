@@ -31,6 +31,23 @@ PROGRAM_PATH = "main/pgm"
 "The relative path where programs to be run are found within the main git repository"
 
 
+def version(file: Path) -> str:
+    """
+    Generates a consistent version identifier for a given config file.
+
+    To avoid hashing nested Python objects, the contents of the config file are hashed instead.
+    To avoid the hash changing due to whitespace differences, the loaded contents are re-serialized back into a string.
+    Also, to avoid the hash changing if someone re-orders the JSON keys, the serialized output is sorted.
+    """
+
+    with open(file) as fp:
+        data = json.load(fp)
+    data_str = json.dumps(data, sort_keys=True)
+    result = hashlib.md5(data_str.encode()).hexdigest()
+    log.debug("Calculated config version: %s", result)
+    return result
+
+
 def validate(config: BatchConfig):
     """
     Validates the batch run config by checking the following:
@@ -60,23 +77,6 @@ def validate(config: BatchConfig):
                     )
 
     log.info("Batch run config is valid")
-
-
-def version(file: Path) -> str:
-    """
-    Generates a consistent version identifier for a given config file.
-
-    To avoid hashing nested Python objects, the contents of the config file are hashed instead.
-    To avoid the hash changing due to whitespace differences, the loaded contents are re-serialized back into a string.
-    Also, to avoid the hash changing if someone re-orders the JSON keys, the serialized output is sorted.
-    """
-
-    with open(file) as fp:
-        data = json.load(fp)
-    data_str = json.dumps(data, sort_keys=True)
-    result = hashlib.md5(data_str.encode()).hexdigest()
-    log.debug("Calculated config version: %s", result)
-    return result
 
 
 def load(config_path: Path) -> BatchConfig:
