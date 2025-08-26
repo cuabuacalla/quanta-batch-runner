@@ -8,8 +8,8 @@ import pytest
 
 from __test__ import TEST_DATA
 from quanta import config
-from quanta.config import DominoDataset, ResolvedSnapshotConfig, SnapshotConfig
 from quanta.domino_ import Domino
+from quanta.types_ import DominoDataset, ResolvedSnapshotConfig, SnapshotConfig
 
 RESPONSES = TEST_DATA / "domino"
 

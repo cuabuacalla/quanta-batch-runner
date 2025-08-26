@@ -15,7 +15,7 @@ from flytekitplugins.domino.task import (
     GitRef,
 )
 
-from .config import (
+from .types_ import (
     InputDeliverable,
     OutputDeliverable,
     ProgramLevel,

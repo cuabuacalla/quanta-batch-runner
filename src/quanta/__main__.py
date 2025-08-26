@@ -9,8 +9,8 @@ from pathlib import Path
 from flytekit import Config, FlyteRemote, Workflow
 
 from . import config, flows
-from .config import ConfigError, ProgramLevel
 from .domino_ import Domino
+from .types_ import ConfigError, ProgramLevel
 from .util import trap
 
 log = logging.getLogger()
