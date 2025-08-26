@@ -162,13 +162,13 @@ DELIVERABLES = {
             id="Transient",
         ),
         pytest.param(
-            [
+            {
                 DELIVERABLES["ADSL"],
                 DELIVERABLES["DM"],
                 DELIVERABLES["ADLBHY"],
                 DELIVERABLES["ADLB"],
                 DELIVERABLES["LB"],
-            ],
+            },
             [
                 DELIVERABLES["DM"],
                 DELIVERABLES["LB"],
@@ -181,7 +181,7 @@ DELIVERABLES = {
     ],
 )
 def test_deliverable_ordering(
-    inputs: Sequence[Deliverable], expected: Sequence[Deliverable]
+    inputs: Iterable[Deliverable], expected: Sequence[Deliverable]
 ):
     actual = sorted(inputs)
     assert actual == expected
