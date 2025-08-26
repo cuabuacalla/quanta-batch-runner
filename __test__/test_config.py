@@ -323,7 +323,7 @@ RESOLVED_DELIVERABLES["ADLBHY"] = OutputDeliverable(
             [DELIVERABLES["DM"], DELIVERABLES["ADSL"]],
             ENVIRONMENTS,
             RESOLVED_SNAPSHOTS,
-            (
+            ResolvedDeliverables(
                 [RESOLVED_DELIVERABLES["DM"]],
                 [RESOLVED_DELIVERABLES["ADSL"]],
             ),
@@ -333,7 +333,7 @@ RESOLVED_DELIVERABLES["ADLBHY"] = OutputDeliverable(
             [DELIVERABLES["DM"], DELIVERABLES["TEST1"], DELIVERABLES["TEST2"]],
             ENVIRONMENTS,
             RESOLVED_SNAPSHOTS,
-            (
+            ResolvedDeliverables(
                 [RESOLVED_DELIVERABLES["DM"]],
                 [RESOLVED_DELIVERABLES["TEST1"], RESOLVED_DELIVERABLES["TEST2"]],
             ),
@@ -348,7 +348,7 @@ RESOLVED_DELIVERABLES["ADLBHY"] = OutputDeliverable(
             ],
             ENVIRONMENTS,
             RESOLVED_SNAPSHOTS,
-            (
+            ResolvedDeliverables(
                 [RESOLVED_DELIVERABLES["DM"], RESOLVED_DELIVERABLES["AE"]],
                 [RESOLVED_DELIVERABLES["ADSL"], RESOLVED_DELIVERABLES["ADAE"]],
             ),
@@ -362,9 +362,8 @@ def test_resolve_dependencies(
     snapshots: Mapping[str, ResolvedSnapshotConfig],
     expected: ResolvedDeliverables,
 ):
-    assert (
-        config.resolve_dependencies(deliverables, environments, snapshots) == expected
-    )
+    actual = config.resolve_dependencies(deliverables, environments, snapshots)
+    assert actual == expected
 
 
 @pytest.mark.parametrize(
@@ -418,11 +417,12 @@ def test_resolve_dependencies(
     ],
 )
 def test_expand(
-    items: Sequence[Deliverable],
+    items: set[Deliverable],
     registry: Mapping[str, Deliverable],
-    expected: Sequence[Deliverable],
+    expected: set[Deliverable],
 ):
-    assert config.expand(items, registry) == expected
+    actual = config.expand(items, registry)
+    assert actual == expected
 
 
 @pytest.mark.parametrize(
@@ -441,7 +441,7 @@ def test_expand(
             ENVIRONMENTS,
             RESOLVED_SNAPSHOTS,
             ["ADAM.ADAE"],
-            (
+            ResolvedDeliverables(
                 [RESOLVED_DELIVERABLES["DM"], RESOLVED_DELIVERABLES["AE"]],
                 [
                     RESOLVED_DELIVERABLES["ADSL"],
@@ -463,7 +463,7 @@ def test_expand(
             ENVIRONMENTS,
             RESOLVED_SNAPSHOTS,
             ["ADAM.ADLB", "ADAM.ADLBHY"],
-            (
+            ResolvedDeliverables(
                 [RESOLVED_DELIVERABLES["DM"], RESOLVED_DELIVERABLES["LB"]],
                 [
                     RESOLVED_DELIVERABLES["ADSL"],
@@ -482,7 +482,5 @@ def test_resolve_dependencies_subsets(
     subset: Collection[str],
     expected: ResolvedDeliverables,
 ):
-    assert (
-        config.resolve_dependencies(deliverables, environments, snapshots, subset)
-        == expected
-    )
+    actual = config.resolve_dependencies(deliverables, environments, snapshots, subset)
+    assert actual == expected

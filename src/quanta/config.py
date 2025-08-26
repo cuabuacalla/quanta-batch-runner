@@ -5,7 +5,7 @@ from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
-from typing import TypeAlias
+from typing import NamedTuple, TypeAlias
 
 from typing_extensions import override
 
@@ -299,15 +299,24 @@ def load(config_path: Path) -> BatchConfig:
     )
 
 
-ResolvedDeliverables = tuple[
-    Collection[InputDeliverable], Collection[OutputDeliverable]
-]
+class ResolvedDeliverables(NamedTuple):
+    inputs: Collection[InputDeliverable]
+    outputs: Sequence[OutputDeliverable]
+
+    @override
+    def __eq__(self, value: "ResolvedDeliverables", /) -> bool:
+        """Custom comparison function since 1 part of the tuple is unordered, and the other is ordered"""
+        if not isinstance(value, self.__class__):
+            return NotImplemented
+        inputs_equal = set(self.inputs) == set(value.inputs)
+        return inputs_equal and self.outputs == value.outputs
 
 
 def resolve_dependencies(
     deliverables: Iterable[Deliverable],
     environments: Mapping[str, str],
     snapshots: Mapping[str, ResolvedSnapshotConfig],
+    subset: Collection[str] = (),
 ) -> ResolvedDeliverables:
     # Create resolved inputs first since they have no dependencies
     inputs = [
@@ -325,7 +334,7 @@ def resolve_dependencies(
             outputs.append(output)
             registry[item_key(output)] = output  # pyright: ignore[reportArgumentType]
 
-    return inputs, outputs
+    return ResolvedDeliverables(inputs, outputs)
 
 
 def resolve(domino: Domino, config: BatchConfig) -> ResolvedBatchConfig:
