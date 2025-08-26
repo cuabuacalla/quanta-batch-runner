@@ -133,7 +133,10 @@ def test_config_version(file: Path, expected: str):
     ["deliverables", "environments", "snapshots", "expected"],
     [
         pytest.param(
-            [DELIVERABLES["DM"], DELIVERABLES["ADSL"]],
+            {
+                "ADAM.ADSL": DELIVERABLES["ADSL"],
+                "SDTM.DM": DELIVERABLES["DM"],
+            },
             ENVIRONMENTS,
             RESOLVED_SNAPSHOTS,
             ResolvedDeliverables(
@@ -143,7 +146,11 @@ def test_config_version(file: Path, expected: str):
             id="Input to Output",
         ),
         pytest.param(
-            [DELIVERABLES["DM"], DELIVERABLES["TEST1"], DELIVERABLES["TEST2"]],
+            {
+                "TEST.TEST1": DELIVERABLES["TEST1"],
+                "SDTM.DM": DELIVERABLES["DM"],
+                "TEST.TEST2": DELIVERABLES["TEST2"],
+            },
             ENVIRONMENTS,
             RESOLVED_SNAPSHOTS,
             ResolvedDeliverables(
@@ -153,12 +160,12 @@ def test_config_version(file: Path, expected: str):
             id="Output to Output",
         ),
         pytest.param(
-            [
-                DELIVERABLES["DM"],
-                DELIVERABLES["AE"],
-                DELIVERABLES["ADSL"],
-                DELIVERABLES["ADAE"],
-            ],
+            {
+                "ADAM.ADAE": DELIVERABLES["ADAE"],
+                "SDTM.DM": DELIVERABLES["DM"],
+                "ADAM.ADSL": DELIVERABLES["ADSL"],
+                "SDTM.AE": DELIVERABLES["AE"],
+            },
             ENVIRONMENTS,
             RESOLVED_SNAPSHOTS,
             ResolvedDeliverables(
@@ -170,7 +177,7 @@ def test_config_version(file: Path, expected: str):
     ],
 )
 def test_resolve_dependencies(
-    deliverables: Iterable[Deliverable],
+    deliverables: Mapping[str, Deliverable],
     environments: Mapping[str, str],
     snapshots: Mapping[str, ResolvedSnapshotConfig],
     expected: ResolvedDeliverables,
@@ -242,15 +249,15 @@ def test_expand(
     ["deliverables", "environments", "snapshots", "subset", "expected"],
     [
         pytest.param(
-            [
-                DELIVERABLES["DM"],
-                DELIVERABLES["AE"],
-                DELIVERABLES["LB"],
-                DELIVERABLES["ADSL"],
-                DELIVERABLES["ADAE"],
-                DELIVERABLES["ADLB"],
-                DELIVERABLES["ADLBHY"],
-            ],
+            {
+                "ADAM.ADSL": DELIVERABLES["ADSL"],
+                "ADAM.ADLB": DELIVERABLES["ADLB"],
+                "SDTM.DM": DELIVERABLES["DM"],
+                "SDTM.LB": DELIVERABLES["LB"],
+                "ADAM.ADAE": DELIVERABLES["ADAE"],
+                "SDTM.AE": DELIVERABLES["AE"],
+                "ADAM.ADLBHY": DELIVERABLES["ADLBHY"],
+            },
             ENVIRONMENTS,
             RESOLVED_SNAPSHOTS,
             ["ADAM.ADAE"],
@@ -264,15 +271,15 @@ def test_expand(
             id="Single",
         ),
         pytest.param(
-            [
-                DELIVERABLES["DM"],
-                DELIVERABLES["AE"],
-                DELIVERABLES["LB"],
-                DELIVERABLES["ADSL"],
-                DELIVERABLES["ADAE"],
-                DELIVERABLES["ADLB"],
-                DELIVERABLES["ADLBHY"],
-            ],
+            {
+                "ADAM.ADSL": DELIVERABLES["ADSL"],
+                "ADAM.ADLB": DELIVERABLES["ADLB"],
+                "SDTM.DM": DELIVERABLES["DM"],
+                "SDTM.LB": DELIVERABLES["LB"],
+                "ADAM.ADAE": DELIVERABLES["ADAE"],
+                "SDTM.AE": DELIVERABLES["AE"],
+                "ADAM.ADLBHY": DELIVERABLES["ADLBHY"],
+            },
             ENVIRONMENTS,
             RESOLVED_SNAPSHOTS,
             ["ADAM.ADLB", "ADAM.ADLBHY"],

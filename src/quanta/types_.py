@@ -8,6 +8,12 @@ from typing_extensions import override
 
 from .util import item_key
 
+EXECUTORS = {".py": "python", ".R": "Rscript", ".sas": "sas"}
+"Mapping of file types to the interpreter/executor for running them"
+
+PROGRAM_PATH = "main/pgm"
+"The relative path where programs to be run are found within the main git repository"
+
 
 class ConfigError(Exception):
     pass

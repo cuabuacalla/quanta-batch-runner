@@ -1,11 +1,13 @@
 import hashlib
 import json
 import logging
-from collections.abc import Collection, Iterable, Mapping
+from collections.abc import Collection, Mapping, MutableMapping
+from graphlib import TopologicalSorter
 from pathlib import Path
 
 from .domino_ import DatasetRwDetailsV1, Domino, ListEnvironmentsResponse
 from .types_ import (
+    EXECUTORS,
     BatchConfig,
     ConfigError,
     Deliverable,
@@ -15,6 +17,7 @@ from .types_ import (
     MissingEnvironmentError,
     OutputDeliverable,
     ResolvedBatchConfig,
+    ResolvedDeliverable,
     ResolvedDeliverables,
     ResolvedSnapshotConfig,
     SnapshotConfig,
@@ -22,13 +25,6 @@ from .types_ import (
 from .util import item_key, rethrow
 
 log = logging.getLogger(__name__)
-
-
-EXECUTORS = {".py": "python", ".R": "Rscript", ".sas": "sas"}
-"Mapping of file types to the interpreter/executor for running them"
-
-PROGRAM_PATH = "main/pgm"
-"The relative path where programs to be run are found within the main git repository"
 
 
 def version(file: Path) -> str:
@@ -125,40 +121,43 @@ def load(config_path: Path) -> BatchConfig:
 
 
 def resolve_dependencies(
-    deliverables: Iterable[Deliverable],
+    deliverables: Mapping[str, Deliverable],
     environments: Mapping[str, str],
     snapshots: Mapping[str, ResolvedSnapshotConfig],
     subset: Collection[str] = (),
 ) -> ResolvedDeliverables:
     # Generalize subsets so the default is the set of everything
-    expand_map = {item_key(item): item for item in deliverables}
-    expand_items = {expand_map[name] for name in subset} or set(deliverables)
-    expanded = expand(expand_items, expand_map)
-    # Result will be in topological sort order
-    expanded_ordered = sorted(expanded)
+    node_list = subset or deliverables.keys()
+    graph = {
+        key: value.depends for key, value in deliverables.items() if key in node_list
+    }
+    sorter = TopologicalSorter(graph)
+    ordered = [deliverables[key] for key in sorter.static_order()]
 
     # Create resolved inputs first since they have no dependencies
     inputs = [
         InputDeliverable.from_config(item, snapshots)
-        for item in expanded_ordered
+        for item in ordered
         if item.snapshot
     ]
     # Generate the initial registry from the resolved inputs
-    registry = {item_key(item): item for item in inputs}
+    registry: MutableMapping[str, ResolvedDeliverable] = {
+        item_key(item): item for item in inputs
+    }
     # Go through and resolve each output one by one, updating the registry as we go
     outputs = []
-    for item in expanded_ordered:
+    for item in ordered:
         if item.program:
             output = OutputDeliverable.from_config(item, registry, environments)
             outputs.append(output)
-            registry[item_key(output)] = output  # pyright: ignore[reportArgumentType]
+            registry[item_key(output)] = output
 
     return ResolvedDeliverables(inputs, outputs)
 
 
 def resolve(domino: Domino, config: BatchConfig) -> ResolvedBatchConfig:
     """Resolves all config values against Domino and itself"""
-    config.validate()
+    validate(config)
     log.info("Resolving config values against Domino")
     resolve_environments(domino.environments_list(), config.environments)
     snapshots = {
