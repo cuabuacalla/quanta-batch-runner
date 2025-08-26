@@ -318,17 +318,24 @@ def resolve_dependencies(
     snapshots: Mapping[str, ResolvedSnapshotConfig],
     subset: Collection[str] = (),
 ) -> ResolvedDeliverables:
+    # Generalize subsets so the default is the set of everything
+    expand_map = {item_key(item): item for item in deliverables}
+    expand_items = {expand_map[name] for name in subset} or set(deliverables)
+    expanded = expand(expand_items, expand_map)
+    # Result will be in topological sort order
+    expanded_ordered = sorted(expanded)
+
     # Create resolved inputs first since they have no dependencies
     inputs = [
         InputDeliverable.from_config(item, snapshots)
-        for item in deliverables
+        for item in expanded_ordered
         if item.snapshot
     ]
     # Generate the initial registry from the resolved inputs
     registry = {item_key(item): item for item in inputs}
     # Go through and resolve each output one by one, updating the registry as we go
     outputs = []
-    for item in deliverables:
+    for item in expanded_ordered:
         if item.program:
             output = OutputDeliverable.from_config(item, registry, environments)
             outputs.append(output)
@@ -380,7 +387,9 @@ def resolve_dataset(domino: Domino, dataset_name: str) -> DatasetRwDetailsV1:
         "Resolving dataset name %s against project %s", dataset_name, domino.project_id
     )
     project_datasets = domino.list_datasets_v2(domino.project_id)
-    shared_datasets_ids = domino.list_shared_datasets(domino.project_id)
+    shared_datasets_ids = domino.list_shared_datasets(
+        domino.project_id  # pyright: ignore [reportArgumentType]
+    )
     shared_datasets = [
         domino.get_dataset(dataset_id) for dataset_id in shared_datasets_ids
     ]
