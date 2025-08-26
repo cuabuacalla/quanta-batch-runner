@@ -190,56 +190,57 @@ def test_resolve_dependencies(
     ["items", "registry", "expected"],
     [
         pytest.param(
-            {DELIVERABLES["DM"]},
+            {"SDTM.DM"},
             {"SDTM.DM": DELIVERABLES["DM"]},
-            {DELIVERABLES["DM"]},
+            {"SDTM.DM"},
             id="Base case",
         ),
         pytest.param(
-            {DELIVERABLES["ADSL"]},
+            {"ADAM.ADSL"},
             {
                 "SDTM.DM": DELIVERABLES["DM"],
                 "ADAM.ADSL": DELIVERABLES["ADSL"],
                 "TEST.TEST1": DELIVERABLES["TEST1"],
             },
-            {DELIVERABLES["DM"], DELIVERABLES["ADSL"]},
+            {"SDTM.DM", "ADAM.ADSL"},
             id="Depth=1",
         ),
         pytest.param(
-            {DELIVERABLES["TEST2"]},
+            {"TEST.TEST2"},
             {
                 "SDTM.DM": DELIVERABLES["DM"],
                 "ADAM.ADSL": DELIVERABLES["ADSL"],
                 "TEST.TEST1": DELIVERABLES["TEST1"],
                 "TEST.TEST2": DELIVERABLES["TEST2"],
             },
-            {DELIVERABLES["DM"], DELIVERABLES["TEST1"], DELIVERABLES["TEST2"]},
+            {"SDTM.DM", "TEST.TEST1", "TEST.TEST2"},
             id="Depth>1",
         ),
         pytest.param(
-            {DELIVERABLES["ADLB"], DELIVERABLES["ADLBHY"]},
+            {"ADAM.ADLB", "ADAM.ADLBHY"},
             {
                 "SDTM.DM": DELIVERABLES["DM"],
                 "ADAM.ADSL": DELIVERABLES["ADSL"],
                 "SDTM.LB": DELIVERABLES["LB"],
                 "ADAM.ADLB": DELIVERABLES["ADLB"],
                 "TEST.TEST1": DELIVERABLES["TEST1"],
+                "ADAM.ADLBHY": DELIVERABLES["ADLBHY"],
             },
             {
-                DELIVERABLES["DM"],
-                DELIVERABLES["LB"],
-                DELIVERABLES["ADSL"],
-                DELIVERABLES["ADLB"],
-                DELIVERABLES["ADLBHY"],
+                "SDTM.DM",
+                "SDTM.LB",
+                "ADAM.ADSL",
+                "ADAM.ADLB",
+                "ADAM.ADLBHY",
             },
             id="Multiple",
         ),
     ],
 )
 def test_expand(
-    items: set[Deliverable],
+    items: set[str],
     registry: Mapping[str, Deliverable],
-    expected: set[Deliverable],
+    expected: set[str],
 ):
     actual = config.expand(items, registry)
     assert actual == expected

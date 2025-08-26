@@ -127,7 +127,7 @@ def resolve_dependencies(
     subset: Collection[str] = (),
 ) -> ResolvedDeliverables:
     # Generalize subsets so the default is the set of everything
-    node_list = subset or deliverables.keys()
+    node_list = expand(set(subset or deliverables.keys()), deliverables)
     graph = {
         key: value.depends for key, value in deliverables.items() if key in node_list
     }
@@ -236,13 +236,11 @@ def resolve_snapshot(
     )
 
 
-def expand(
-    items: set[Deliverable], registry: Mapping[str, Deliverable]
-) -> set[Deliverable]:
+def expand(items: set[str], registry: Mapping[str, Deliverable]) -> set[str]:
     """
     Recursively expands a set of deliverables to all dependencies, including transients
     """
-    depends = {registry[depend] for item in items for depend in item.depends}
+    depends = {depend for item in items for depend in registry[item].depends}
     # Base case is empty dependency list, return the items as-is
     if not depends:
         return items
