@@ -80,27 +80,6 @@ class Deliverable:
     Only used for inputs
     """
 
-    def __lt__(self, other: "Deliverable"):
-        """
-        Allows comparing and ordering against other Deliverable instances based on dependencies
-
-        Returns `True` if `self` is a dependency of `other` (or should otherwise come first)
-        """
-        if not isinstance(other, self.__class__):
-            return NotImplemented
-
-        # If both `self` and `other` have no dependencies, keep original order (i.e. self < other)
-        if not self.depends and not other.depends:
-            return False
-        # Items without dependencies by definition come first
-        if not self.depends:
-            return True
-        if not other.depends:
-            return False
-
-        key = item_key(self)
-        return key in other.depends
-
 
 @dataclass(frozen=True, kw_only=True)
 class BatchConfig:
