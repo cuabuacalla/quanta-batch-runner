@@ -2,6 +2,7 @@ import contextlib
 import functools
 import logging
 import sys
+from collections.abc import Collection, Mapping
 from logging import Logger
 from os import PathLike
 from pathlib import Path
@@ -13,6 +14,8 @@ log = logging.getLogger(__name__)
 
 ErrorT = TypeVar("ErrorT", bound=Exception, covariant=True)
 FileT = TypeVar("FileT")
+KeyT = TypeVar("KeyT")
+ValueT = TypeVar("ValueT")
 
 
 class DeliverableProto(Protocol):
@@ -63,3 +66,15 @@ def filetype(path: PathLike) -> FlyteFile[FileT]:
         return FlyteFile[TypeVar(extension)]  # pyright: ignore[reportReturnType]
 
     return inner(Path(path).suffix)
+
+
+def slice_dict(
+    __dict: Mapping[KeyT, ValueT], keys: Collection[KeyT]
+) -> Mapping[KeyT, ValueT]:
+    """Provides slicing-like functionality for dictionaries based on a subset of keys"""
+    # Passthrough unchanged if list of keys is empty
+    # This is the equivalent of doing list[:]
+    if not keys:
+        return __dict
+
+    return {key: value for key, value in __dict.items() if key in keys}
