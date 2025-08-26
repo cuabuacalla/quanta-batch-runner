@@ -1,4 +1,4 @@
-from collections.abc import Collection, Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from pathlib import Path
 
 import pytest
@@ -142,6 +142,49 @@ DELIVERABLES = {
         depends=("TEST.TEST1",),
     ),
 }
+
+
+@pytest.mark.parametrize(
+    ["inputs", "expected"],
+    [
+        pytest.param(
+            [DELIVERABLES["ADSL"], DELIVERABLES["DM"]],
+            [DELIVERABLES["DM"], DELIVERABLES["ADSL"]],
+            id="Simple",
+        ),
+        pytest.param(
+            [DELIVERABLES["TEST1"], DELIVERABLES["TEST2"], DELIVERABLES["DM"]],
+            [
+                DELIVERABLES["DM"],
+                DELIVERABLES["TEST1"],
+                DELIVERABLES["TEST2"],
+            ],
+            id="Transient",
+        ),
+        pytest.param(
+            [
+                DELIVERABLES["ADSL"],
+                DELIVERABLES["DM"],
+                DELIVERABLES["ADLBHY"],
+                DELIVERABLES["ADLB"],
+                DELIVERABLES["LB"],
+            ],
+            [
+                DELIVERABLES["DM"],
+                DELIVERABLES["LB"],
+                DELIVERABLES["ADSL"],
+                DELIVERABLES["ADLB"],
+                DELIVERABLES["ADLBHY"],
+            ],
+            id="Complex",
+        ),
+    ],
+)
+def test_deliverable_ordering(
+    inputs: Sequence[Deliverable], expected: Sequence[Deliverable]
+):
+    actual = sorted(inputs)
+    assert actual == expected
 
 
 @pytest.mark.parametrize(
