@@ -131,7 +131,7 @@ def resolve_dependencies(
 ) -> ResolvedDeliverables:
     program_configs = {
         suffix: ProgramConfig(environment=env, executor=EXECUTORS[suffix])
-        for suffix, env in environments
+        for suffix, env in environments.items()
     }
 
     # Generalize subsets so the default is the set of everything
