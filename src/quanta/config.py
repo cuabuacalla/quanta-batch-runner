@@ -80,7 +80,7 @@ class Deliverable:
     "The file name of the deliverable (i.e. `adsl.sas7bdat`)"
     program: Path | None = None
     "The program used to generate the deliverable (i.e. `ADSL.sas`). Not used for inputs"
-    depends: Collection[str] = field(default_factory=list[str])
+    depends: Collection[str] = field(default_factory=tuple[str])
     "List of other deliverables that this deliverable requires. Not used for inputs"
     snapshot: str | None = None
     """
@@ -265,7 +265,7 @@ def load(config_path: Path) -> BatchConfig:
                     name=deliverable_name,
                     filename=filename,
                     program=program,
-                    depends=spec.get("depends", []),
+                    depends=tuple(spec.get("depends", ())),
                     snapshot=spec.get("snapshot"),
                 )
             )
