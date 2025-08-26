@@ -161,6 +161,8 @@ class OutputDeliverable:
             raise ValueError("Output deliverable must have a program defined")
         if not deliverable.depends:
             raise ValueError("Output deliverable must have dependencies defined")
+        if deliverable.snapshot:
+            raise ValueError("Output deliverable cannot have a snapshot defined")
 
         program_type = deliverable.program.suffix
         program_config = program_configs[program_type]
@@ -189,7 +191,9 @@ class ResolvedDeliverables(NamedTuple):
     outputs: Sequence[OutputDeliverable]
 
     @override
-    def __eq__(self, value: "ResolvedDeliverables", /) -> bool:
+    def __eq__(  # pyright: ignore [reportIncompatibleMethodOverride]
+        self, value: "ResolvedDeliverables"
+    ) -> bool:
         """Custom comparison function since 1 part of the tuple is unordered, and the other is ordered"""
         if not isinstance(value, self.__class__):
             return NotImplemented

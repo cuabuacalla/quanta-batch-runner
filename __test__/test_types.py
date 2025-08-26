@@ -7,6 +7,9 @@ from quanta.types_ import (
     Deliverable,
     DominoDataset,
     InputDeliverable,
+    OutputDeliverable,
+    ProgramConfig,
+    ResolvedDeliverable,
     ResolvedSnapshotConfig,
 )
 from quanta.util import ErrorT
@@ -66,3 +69,56 @@ def test_create_input_deliverable_fails(
 ):
     with pytest.raises(error):
         InputDeliverable.from_config(deliverable, snapshots)
+
+
+@pytest.mark.parametrize(
+    ["deliverable", "registry", "program_configs", "error"],
+    [
+        pytest.param(
+            Deliverable(
+                name="TEST",
+                group="FAIL",
+                filename=Path("fail.csv"),
+                depends=["FAIL.FOO"],
+            ),
+            {},
+            {},
+            ValueError,
+            id="Missing program",
+        ),
+        pytest.param(
+            Deliverable(
+                name="TEST",
+                group="FAIL",
+                filename=Path("fail.csv"),
+                program=Path("fail.sas"),
+            ),
+            {},
+            {},
+            ValueError,
+            id="Missing dependencies",
+        ),
+        pytest.param(
+            Deliverable(
+                name="TEST",
+                group="FAIL",
+                filename=Path("fail.csv"),
+                program=Path("fail.sas"),
+                depends=["FAIL.FOO"],
+                snapshot="BAR",
+            ),
+            {},
+            {},
+            ValueError,
+            id="Includes snapshot",
+        ),
+    ],
+)
+def test_create_output_deliverable_fails(
+    deliverable: Deliverable,
+    registry: Mapping[str, ResolvedDeliverable],
+    program_configs: Mapping[str, ProgramConfig],
+    error: type[ErrorT],
+):
+    with pytest.raises(error):
+        OutputDeliverable.from_config(deliverable, registry, program_configs)
