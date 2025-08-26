@@ -61,6 +61,7 @@ def main():
     args = arguments()
     logging.basicConfig(level=logging.DEBUG if args.debug else logging.INFO)
     batch_config = config.load(args.config)
+    config.validate(batch_config)
     domino = Domino(
         os.environ["DOMINO_PROJECT_OWNER"],
         os.environ["DOMINO_PROJECT_NAME"],

@@ -165,7 +165,7 @@ def resolve_dependencies(
 
 def resolve(domino: Domino, config: BatchConfig) -> ResolvedBatchConfig:
     """Resolves all config values against Domino and itself"""
-    validate(config)
+
     log.info("Resolving config values against Domino")
     resolve_environments(domino.environments_list(), config.environments)
     snapshots = {
