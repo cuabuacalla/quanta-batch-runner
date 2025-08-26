@@ -106,8 +106,8 @@ class BatchConfig:
     "Mapping of names to snapshots to use for input data"
     output_dataset: str
     "The name of the Domino dataset to export the outputs of the batch run to"
-    deliverables: Collection[Deliverable]
-    "Collection of deliverable definitions (i.e. SDTM, ADaM)"
+    deliverables: Mapping[str, Deliverable]
+    "Mapping of deliverable keys to definitions (i.e. SDTM.DM, ADAM.ADSL)"
 
 
 @dataclass(frozen=True, kw_only=True)

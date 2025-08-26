@@ -1,4 +1,4 @@
-from collections.abc import Collection, Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping
 from pathlib import Path
 
 import pytest
@@ -9,13 +9,9 @@ from quanta.types_ import (
     ConfigError,
     Deliverable,
     DependencyNotFoundError,
-    DominoDataset,
-    InputDeliverable,
     MissingEnvironmentError,
-    OutputDeliverable,
     ResolvedDeliverables,
     ResolvedSnapshotConfig,
-    SnapshotConfig,
 )
 from quanta.util import ErrorT
 
@@ -89,15 +85,15 @@ def test_invalid_configs(file: Path, error: type[ErrorT]):
                 environments=ENVIRONMENTS,
                 output_dataset="ADaM",
                 snapshots=SNAPSHOTS,
-                deliverables=[
-                    DELIVERABLES["DM"],
-                    DELIVERABLES["AE"],
-                    DELIVERABLES["LB"],
-                    DELIVERABLES["ADSL"],
-                    DELIVERABLES["ADAE"],
-                    DELIVERABLES["ADLB"],
-                    DELIVERABLES["ADLBHY"],
-                ],
+                deliverables={
+                    "SDTM.DM": DELIVERABLES["DM"],
+                    "SDTM.AE": DELIVERABLES["AE"],
+                    "SDTM.LB": DELIVERABLES["LB"],
+                    "ADAM.ADSL": DELIVERABLES["ADSL"],
+                    "ADAM.ADAE": DELIVERABLES["ADAE"],
+                    "ADAM.ADLB": DELIVERABLES["ADLB"],
+                    "ADAM.ADLBHY": DELIVERABLES["ADLBHY"],
+                },
             ),
             id="Default",
         )

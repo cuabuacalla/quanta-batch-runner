@@ -38,10 +38,9 @@ def validate(config: BatchConfig):
         - All dependencies listed for deliverables are defined in the config
     """
     log.info("Validating batch run config")
-    deliverable_map = {item_key(item): item for item in config.deliverables}
 
     log.debug("Validating environments")
-    for item in config.deliverables:
+    for item in config.deliverables.values():
         if item.program:
             program_type = Path(item.program).suffix
             if program_type not in config.environments:
@@ -52,10 +51,10 @@ def validate(config: BatchConfig):
                 raise ConfigError(f"Unsupported program type: {program_type}")
 
     log.debug("Checking all dependencies are resolvable")
-    for item in config.deliverables:
+    for item in config.deliverables.values():
         if item.depends:
             for dependency in item.depends:
-                if dependency not in deliverable_map:
+                if dependency not in config.deliverables:
                     raise DependencyNotFoundError(
                         f"Could not resolve dependency {dependency}"
                     )
@@ -101,21 +100,21 @@ def load(config_path: Path) -> BatchConfig:
         name: SnapshotConfig(**spec) for name, spec in data["snapshots"].items()
     }
 
-    items = []
+    items = {}
     for group_name, group in data["deliverables"].items():
         for deliverable_name, spec in group.items():
             filename = Path(spec["filename"])
             program = Path(spec["program"]) if "program" in spec else None
-            items.append(
-                Deliverable(
-                    group=group_name,
-                    name=deliverable_name,
-                    filename=filename,
-                    program=program,
-                    depends=tuple(spec.get("depends", ())),
-                    snapshot=spec.get("snapshot"),
-                )
+            deliverable = Deliverable(
+                group=group_name,
+                name=deliverable_name,
+                filename=filename,
+                program=program,
+                depends=tuple(spec.get("depends", ())),
+                snapshot=spec.get("snapshot"),
             )
+            key = item_key(deliverable)
+            items[key] = deliverable
 
     return BatchConfig(
         environments=data["environments"],
