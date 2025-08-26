@@ -1,50 +1,68 @@
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
+from pathlib import Path
 
 import pytest
 
-from quanta.types_ import Deliverable
-
-from . import DELIVERABLES
+from quanta.types_ import (
+    Deliverable,
+    DominoDataset,
+    InputDeliverable,
+    ResolvedSnapshotConfig,
+)
+from quanta.util import ErrorT
 
 
 @pytest.mark.parametrize(
-    ["inputs", "expected"],
+    ["deliverable", "snapshots", "error"],
     [
         pytest.param(
-            [DELIVERABLES["ADSL"], DELIVERABLES["DM"]],
-            [DELIVERABLES["DM"], DELIVERABLES["ADSL"]],
-            id="Simple",
+            Deliverable(
+                name="TEST",
+                group="FAIL",
+                filename=Path("fail.csv"),
+            ),
+            {},
+            ValueError,
+            id="Missing snapshot",
         ),
         pytest.param(
-            [DELIVERABLES["TEST1"], DELIVERABLES["TEST2"], DELIVERABLES["DM"]],
-            [
-                DELIVERABLES["DM"],
-                DELIVERABLES["TEST1"],
-                DELIVERABLES["TEST2"],
-            ],
-            id="Transient",
-        ),
-        pytest.param(
+            Deliverable(
+                name="TEST",
+                group="FAIL",
+                filename=Path("fail.csv"),
+                snapshot="FOO",
+                program=Path("fail.sas"),
+            ),
             {
-                DELIVERABLES["ADSL"],
-                DELIVERABLES["DM"],
-                DELIVERABLES["ADLBHY"],
-                DELIVERABLES["ADLB"],
-                DELIVERABLES["LB"],
+                "FOO": ResolvedSnapshotConfig(
+                    dataset=DominoDataset(name="test", id="123456"), version=1
+                )
             },
-            [
-                DELIVERABLES["DM"],
-                DELIVERABLES["LB"],
-                DELIVERABLES["ADSL"],
-                DELIVERABLES["ADLB"],
-                DELIVERABLES["ADLBHY"],
-            ],
-            id="Complex",
+            ValueError,
+            id="Includes program",
+        ),
+        pytest.param(
+            Deliverable(
+                name="TEST",
+                group="FAIL",
+                filename=Path("fail.csv"),
+                snapshot="FOO",
+                depends=["FAIL.BAR"],
+            ),
+            {
+                "FOO": ResolvedSnapshotConfig(
+                    dataset=DominoDataset(name="test", id="123456"), version=1
+                )
+            },
+            ValueError,
+            id="Includes dependencies",
         ),
     ],
 )
-def test_deliverable_ordering(
-    inputs: Iterable[Deliverable], expected: Sequence[Deliverable]
+def test_create_input_deliverable_fails(
+    deliverable: Deliverable,
+    snapshots: Mapping[str, ResolvedSnapshotConfig],
+    error: type[ErrorT],
 ):
-    actual = sorted(inputs)
-    assert actual == expected
+    with pytest.raises(error):
+        InputDeliverable.from_config(deliverable, snapshots)

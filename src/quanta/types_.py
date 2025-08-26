@@ -133,7 +133,12 @@ class InputDeliverable:
         cls, deliverable: Deliverable, snapshots: Mapping[str, ResolvedSnapshotConfig]
     ) -> "InputDeliverable":
         if not deliverable.snapshot:
-            raise ValueError("Input deliverable must have source snapshot defined")
+            raise ValueError("Input deliverable must have a source snapshot defined")
+        if deliverable.program:
+            raise ValueError("Input deliverable cannot have a program defined")
+        if deliverable.depends:
+            raise ValueError("Input deliverable cannot have dependencies")
+
         return cls(
             name=deliverable.name,
             group=deliverable.group,
