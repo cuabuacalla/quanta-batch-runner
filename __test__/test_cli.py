@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from quanta.__main__ import Args, arguments
+from quanta.__main__ import Args, arguments, name
 from quanta.types_ import ProgramLevel
 
 
@@ -44,4 +44,43 @@ from quanta.types_ import ProgramLevel
 )
 def test_subset_arg(arglist: Sequence[str], expected: Args):
     actual = arguments(arglist)
+    assert actual == expected
+
+
+@pytest.mark.parametrize(
+    ["args", "expected"],
+    [
+        pytest.param(
+            Args(
+                debug=False,
+                config=Path("/mnt/code/batch.json"),
+                level=ProgramLevel.STAGE,
+            ),
+            "stage:full",
+            id="Full staging run",
+        ),
+        pytest.param(
+            Args(
+                debug=False,
+                config=Path("/mnt/code/batch.json"),
+                level=ProgramLevel.PROD,
+            ),
+            "prod:full",
+            id="Full prod run",
+        ),
+        pytest.param(
+            Args(
+                debug=False,
+                config=Path("/mnt/code/batch.json"),
+                level=ProgramLevel.STAGE,
+                deliverables=["ADAM.ADLB", "ADAM.ADAE"],
+            ),
+            "stage:[ADAM.ADAE_ADAM.ADLB]",
+            id="Subset staging run",
+        ),
+        # Doesn't make sense to have a subset prod run
+    ],
+)
+def test_name(args: Args, expected: str):
+    actual = name(args)
     assert actual == expected

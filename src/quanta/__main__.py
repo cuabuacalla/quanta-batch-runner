@@ -73,8 +73,7 @@ def main():
     )
 
     resolved = config.resolve(domino, batch_config, args.deliverables)
-    name = f"{args.level}:{args.deliverables or 'full'}"
-    workflow = flows.create_workflow(name, args.level, resolved)
+    workflow = flows.create_workflow(name(args), args.level, resolved)
 
     remote = FlyteRemote(
         config=Config.auto(),
@@ -93,6 +92,19 @@ View workflow progress at:
 {submitted.execution_url}
 {_separator}"""
     )
+
+
+def name(args: Args) -> str:
+    """
+    Generates a UI-safe name for the workflow based on the runtime values
+
+    The workflow name cannot have `,` in it for instance as this causes errors in the Domino API when populating the page.
+
+    The name is comprised of the batch run level (i.e. `stage` or `prod`) and the type of batch run (subset or all deliverables).
+    If a subset is defined, the name includes the list of deliverables specified, otherwise `full` is used
+    """
+    items = f"[{'_'.join(sorted(args.deliverables))}]"
+    return f"{args.level}:{items if args.deliverables else 'full'}"
 
 
 def version(config_file: Path, workflow: Workflow) -> str:
