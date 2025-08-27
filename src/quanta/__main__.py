@@ -2,7 +2,7 @@ import argparse
 import hashlib
 import logging
 import os
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -29,14 +29,14 @@ class Args:
     deliverables: Collection[str] = field(default_factory=tuple[str])
 
 
-def arguments() -> Args:
+def arguments(source: Sequence[str] | None = None) -> Args:
     parser = argparse.ArgumentParser(
         description="Execute batch run using Domino Flows",
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     parser.add_argument(
         "deliverables",
-        type=list[str],
+        type=str,
         nargs="*",
         help="Optional subset of deliverables to run. Leave empty to run all deliverables specified in the config file",
     )
@@ -57,7 +57,7 @@ def arguments() -> Args:
         default=ProgramLevel.STAGE,
         help="The execution level of the batch run",
     )
-    args = parser.parse_args()
+    args = parser.parse_args(source)
     return Args(**vars(args))
 
 
