@@ -250,6 +250,9 @@ def resolve_snapshot(
 def expand(items: set[str], registry: Mapping[str, Deliverable]) -> set[str]:
     """
     Recursively expands a set of deliverables to all dependencies, including transients
+
+    For example, specifying `{ADAM.ADAE}` will be expanded into:
+        `{ADAM.ADAE, ADAM.ADSL, SDTM.AE, SDTM.DM}`
     """
     depends = {depend for item in items for depend in registry[item].depends}
     # Base case is empty dependency list, return the items as-is
