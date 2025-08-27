@@ -27,6 +27,12 @@ class ProgramLevel(Enum):
     def __str__(self) -> str:
         return self.value
 
+    @override
+    @classmethod
+    def _missing_(cls, value: object) -> "ProgramLevel":
+        """Enables case-insensitive enum construction"""
+        return cls(str(value).lower())
+
 
 @dataclass(frozen=True, kw_only=True)
 class ProgramConfig:

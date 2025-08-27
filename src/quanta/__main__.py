@@ -63,6 +63,7 @@ def arguments(source: Sequence[str] | None = None) -> Args:
     parser.add_argument(
         "--level",
         type=ProgramLevel,
+        choices=ProgramLevel,
         default=ProgramLevel.STAGE,
         help="The execution level of the batch run",
     )
