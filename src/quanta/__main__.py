@@ -82,8 +82,9 @@ def main():
         os.environ["DOMINO_PROJECT_NAME"],
     )
 
-    resolved = config.resolve(domino, batch_config, parse_subset(args.subset))
-    workflow = flows.create_workflow(name(args), args.level, resolved)
+    subset = parse_subset(args.subset)
+    resolved = config.resolve(domino, batch_config, subset)
+    workflow = flows.create_workflow(name(args.level, subset), args.level, resolved)
 
     remote = FlyteRemote(
         config=Config.auto(),
@@ -113,7 +114,7 @@ def parse_subset(subset: Collection[str]) -> Collection[str]:
     return list(itertools.chain.from_iterable(item.split(",") for item in subset))
 
 
-def name(args: Args) -> str:
+def name(level: ProgramLevel, subset: Collection[str]) -> str:
     """
     Generates a UI-safe name for the workflow based on the runtime values
 
@@ -122,8 +123,8 @@ def name(args: Args) -> str:
     The name is comprised of the batch run level (i.e. `stage` or `prod`) and the type of batch run (subset or all deliverables).
     If a subset is defined, the name includes the list of deliverables specified, otherwise `full` is used
     """
-    items = f"[{'_'.join(sorted(args.subset))}]"
-    return f"{args.level}:{items if args.subset else 'full'}"
+    items = f"[{'_'.join(sorted(subset))}]"
+    return f"{level}:{items if subset else 'full'}"
 
 
 def version(config_file: Path, workflow: Workflow) -> str:

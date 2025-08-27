@@ -57,41 +57,42 @@ def test_subset_arg(arglist: Sequence[str], expected: Args):
 
 
 @pytest.mark.parametrize(
-    ["args", "expected"],
+    ["level", "subset", "expected"],
     [
         pytest.param(
-            Args(
-                log_level="INFO",
-                config=Path("/mnt/code/batch.json"),
-                level=ProgramLevel.STAGE,
-            ),
+            ProgramLevel.STAGE,
+            [],
             "stage:full",
             id="Full staging run",
         ),
         pytest.param(
-            Args(
-                log_level="INFO",
-                config=Path("/mnt/code/batch.json"),
-                level=ProgramLevel.PROD,
-            ),
+            ProgramLevel.PROD,
+            [],
             "prod:full",
             id="Full prod run",
         ),
         pytest.param(
-            Args(
-                log_level="INFO",
-                config=Path("/mnt/code/batch.json"),
-                level=ProgramLevel.STAGE,
-                subset=["ADAM.ADLB", "ADAM.ADAE"],
-            ),
+            ProgramLevel.STAGE,
+            ["ADAM.ADLB", "ADAM.ADAE"],
             "stage:[ADAM.ADAE_ADAM.ADLB]",
             id="Subset staging run",
+        ),
+        pytest.param(
+            ProgramLevel.STAGE,
+            ["ADAM.ADLB,ADAM.ADAE"],
+            "stage:[ADAM.ADAE_ADAM.ADLB]",
+            id="Subset CSV",
+            marks=[
+                pytest.mark.xfail(
+                    reason="Subset arg needs to be normalized before passing to `name` function"
+                )
+            ],
         ),
         # Doesn't make sense to have a subset prod run
     ],
 )
-def test_name(args: Args, expected: str):
-    actual = name(args)
+def test_name(level: ProgramLevel, subset: Collection[str], expected: str):
+    actual = name(level, subset)
     assert actual == expected
 
 
