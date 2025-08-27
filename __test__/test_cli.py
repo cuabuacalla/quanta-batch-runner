@@ -1,9 +1,9 @@
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from pathlib import Path
 
 import pytest
 
-from quanta.__main__ import Args, arguments, name
+from quanta.__main__ import Args, arguments, name, parse_subset
 from quanta.types_ import ProgramLevel
 
 
@@ -13,32 +13,41 @@ from quanta.types_ import ProgramLevel
         pytest.param(
             [],
             Args(
-                debug=False,
+                log_level="INFO",
                 config=Path("/mnt/code/batch.json"),
                 level=ProgramLevel.STAGE,
-                deliverables=[],
             ),
             id="None",
         ),
         pytest.param(
-            ["ADAM.ADAE"],
+            ["--subset", "ADAM.ADAE"],
             Args(
-                debug=False,
+                log_level="INFO",
                 config=Path("/mnt/code/batch.json"),
                 level=ProgramLevel.STAGE,
-                deliverables=["ADAM.ADAE"],
+                subset=["ADAM.ADAE"],
             ),
             id="Single",
         ),
         pytest.param(
-            ["ADAM.ADLB", "ADAM.ADLBHY"],
+            ["--subset", "ADAM.ADLB", "ADAM.ADLBHY"],
             Args(
-                debug=False,
+                log_level="INFO",
                 config=Path("/mnt/code/batch.json"),
                 level=ProgramLevel.STAGE,
-                deliverables=["ADAM.ADLB", "ADAM.ADLBHY"],
+                subset=["ADAM.ADLB", "ADAM.ADLBHY"],
             ),
             id="Multiple",
+        ),
+        pytest.param(
+            ["--subset", "ADAM.ADLB,ADAM.ADLBHY"],
+            Args(
+                log_level="INFO",
+                config=Path("/mnt/code/batch.json"),
+                level=ProgramLevel.STAGE,
+                subset=["ADAM.ADLB,ADAM.ADLBHY"],
+            ),
+            id="Multiple CSV",
         ),
     ],
 )
@@ -52,7 +61,7 @@ def test_subset_arg(arglist: Sequence[str], expected: Args):
     [
         pytest.param(
             Args(
-                debug=False,
+                log_level="INFO",
                 config=Path("/mnt/code/batch.json"),
                 level=ProgramLevel.STAGE,
             ),
@@ -61,7 +70,7 @@ def test_subset_arg(arglist: Sequence[str], expected: Args):
         ),
         pytest.param(
             Args(
-                debug=False,
+                log_level="INFO",
                 config=Path("/mnt/code/batch.json"),
                 level=ProgramLevel.PROD,
             ),
@@ -70,10 +79,10 @@ def test_subset_arg(arglist: Sequence[str], expected: Args):
         ),
         pytest.param(
             Args(
-                debug=False,
+                log_level="INFO",
                 config=Path("/mnt/code/batch.json"),
                 level=ProgramLevel.STAGE,
-                deliverables=["ADAM.ADLB", "ADAM.ADAE"],
+                subset=["ADAM.ADLB", "ADAM.ADAE"],
             ),
             "stage:[ADAM.ADAE_ADAM.ADLB]",
             id="Subset staging run",
@@ -83,4 +92,22 @@ def test_subset_arg(arglist: Sequence[str], expected: Args):
 )
 def test_name(args: Args, expected: str):
     actual = name(args)
+    assert actual == expected
+
+
+@pytest.mark.parametrize(
+    ["subset", "expected"],
+    [
+        pytest.param([], [], id="Empty"),
+        pytest.param(["ADAM.ADAE"], ["ADAM.ADAE"], id="Single"),
+        pytest.param(
+            ["ADAM.ADAE", "ADAM.ADSL"], ["ADAM.ADAE", "ADAM.ADSL"], id="Multiple list"
+        ),
+        pytest.param(
+            ["ADAM.ADAE,ADAM.ADSL"], ["ADAM.ADAE", "ADAM.ADSL"], id="Mutliple CSV"
+        ),
+    ],
+)
+def test_parse_subset(subset: Collection[str], expected: Collection[str]):
+    actual = parse_subset(subset)
     assert actual == expected

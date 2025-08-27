@@ -1,10 +1,12 @@
 import argparse
 import hashlib
+import itertools
 import logging
 import os
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Literal
 
 from flytekit import Config, FlyteRemote, Workflow
 
@@ -21,12 +23,16 @@ for _name in disabled_loggers:
     logging.getLogger(_name).propagate = False
 
 
+LogLevel = Literal["INFO", "DEBUG"]
+
+
 @dataclass(frozen=True, kw_only=True)
 class Args:
-    debug: bool
+    log_level: LogLevel
     config: Path
     level: ProgramLevel
-    deliverables: Collection[str] = field(default_factory=tuple[str])
+    subset: Collection[str] = field(default_factory=tuple[str])
+    "Can be either a list of 1 CSV string, or a regular multiple-item list"
 
 
 def arguments(source: Sequence[str] | None = None) -> Args:
@@ -35,15 +41,18 @@ def arguments(source: Sequence[str] | None = None) -> Args:
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     parser.add_argument(
-        "deliverables",
+        "--subset",
         type=str,
-        nargs="*",
-        help="Optional subset of deliverables to run. Leave empty to run all deliverables specified in the config file",
+        nargs="+",
+        default=(),
+        help="Optional subset of deliverables to run. Can be passed as a single comma-separated string or multiple space-delimited strings. Leave empty to run all deliverables specified in the config file",
     )
     parser.add_argument(
-        "--debug",
-        action="store_true",
-        help="Turn on debug logging for the runner script. NOTE: This does NOT affect the log level of the workflow jobs themselves",
+        "--log-level",
+        type=str,
+        choices=LogLevel.__args__,
+        default="INFO",
+        help="Set the logging level for the runner script. NOTE: This does NOT affect the log level of the workflow jobs themselves",
     )
     parser.add_argument(
         "--config",
@@ -64,7 +73,7 @@ def arguments(source: Sequence[str] | None = None) -> Args:
 @trap(ConfigError, logger=log, __exit=True)
 def main():
     args = arguments()
-    logging.basicConfig(level=logging.DEBUG if args.debug else logging.INFO)
+    logging.basicConfig(level=args.log_level)
     batch_config = config.load(args.config)
     config.validate(batch_config)
     domino = Domino(
@@ -72,7 +81,7 @@ def main():
         os.environ["DOMINO_PROJECT_NAME"],
     )
 
-    resolved = config.resolve(domino, batch_config, args.deliverables)
+    resolved = config.resolve(domino, batch_config, parse_subset(args.subset))
     workflow = flows.create_workflow(name(args), args.level, resolved)
 
     remote = FlyteRemote(
@@ -94,6 +103,15 @@ View workflow progress at:
     )
 
 
+def parse_subset(subset: Collection[str]) -> Collection[str]:
+    """
+    Normalizes the `Args.subset` field into a regular list of strings
+
+    Since we allow users to pass in a single CSV string it may need to be split
+    """
+    return list(itertools.chain.from_iterable(item.split(",") for item in subset))
+
+
 def name(args: Args) -> str:
     """
     Generates a UI-safe name for the workflow based on the runtime values
@@ -103,8 +121,8 @@ def name(args: Args) -> str:
     The name is comprised of the batch run level (i.e. `stage` or `prod`) and the type of batch run (subset or all deliverables).
     If a subset is defined, the name includes the list of deliverables specified, otherwise `full` is used
     """
-    items = f"[{'_'.join(sorted(args.deliverables))}]"
-    return f"{args.level}:{items if args.deliverables else 'full'}"
+    items = f"[{'_'.join(sorted(args.subset))}]"
+    return f"{args.level}:{items if args.subset else 'full'}"
 
 
 def version(config_file: Path, workflow: Workflow) -> str:
