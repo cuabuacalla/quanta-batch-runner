@@ -102,11 +102,16 @@ def test_name(level: ProgramLevel, subset: Collection[str], expected: str):
         pytest.param([], [], id="Empty"),
         pytest.param(["ADAM.ADAE"], ["ADAM.ADAE"], id="Single"),
         pytest.param(
-            ["ADAM.ADAE", "ADAM.ADSL"], ["ADAM.ADAE", "ADAM.ADSL"], id="Multiple list"
+            ["ADAM.ADAE", "ADAM.ADSL"],
+            ["ADAM.ADAE", "ADAM.ADSL"],
+            id="Multiple list",
         ),
         pytest.param(
-            ["ADAM.ADAE,ADAM.ADSL"], ["ADAM.ADAE", "ADAM.ADSL"], id="Mutliple CSV"
+            ["ADAM.ADAE,ADAM.ADSL"],
+            ["ADAM.ADAE", "ADAM.ADSL"],
+            id="Mutliple CSV",
         ),
+        pytest.param([""], [], id="Empty list item (Launcher)"),
     ],
 )
 def test_parse_subset(subset: Collection[str], expected: Collection[str]):

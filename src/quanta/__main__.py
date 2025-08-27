@@ -111,7 +111,10 @@ def parse_subset(subset: Collection[str]) -> Collection[str]:
 
     Since we allow users to pass in a single CSV string it may need to be split
     """
-    return list(itertools.chain.from_iterable(item.split(",") for item in subset))
+    # Add `if item` conditional to comprehension to filter out empty strings
+    groups = (item.split(",") for item in subset if item)
+    chained = itertools.chain.from_iterable(groups)
+    return list(chained)
 
 
 def name(level: ProgramLevel, subset: Collection[str]) -> str:
