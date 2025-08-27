@@ -18,7 +18,7 @@ from .util import trap
 log = logging.getLogger()
 
 # Shut up various loggers (mainly for debug mode)
-disabled_loggers = ["urllib3", "keyring.backend", "asyncio"]
+disabled_loggers = ["urllib3", "keyring.backend", "asyncio", "root"]
 for _name in disabled_loggers:
     logging.getLogger(_name).propagate = False
 
