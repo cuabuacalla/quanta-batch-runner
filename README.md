@@ -4,20 +4,39 @@ Command-line tool to orchestrate batch runs in Quanta using Domino Flows.
 
 ### Current usage and options
 ```shell
-usage: batch [-h] [--debug] [--config CONFIG] [--level LEVEL] [deliverables ...]
+usage: batch [-h] [--subset SUBSET [SUBSET ...]] [--log-level {INFO,DEBUG}] [--config CONFIG] [--level {stage,prod}]
 
 Execute batch run using Domino Flows
 
-positional arguments:
-  deliverables     Optional subset of deliverables to run. Leave empty to run all deliverables specified in the config file
-                   (default: None)
-
 options:
-  -h, --help       show this help message and exit
-  --debug          Turn on debug logging for the runner script. NOTE: This does NOT affect the log level of the workflow jobs
-                   themselves (default: False)
-  --config CONFIG  Path to the configuration file to use for the batch run (default: /mnt/code/batch.json)
-  --level LEVEL    The execution level of the batch run (default: stage)
+  -h, --help            show this help message and exit
+  --subset SUBSET [SUBSET ...]
+                        Optional subset of deliverables to run.
+                        Can be passed as a single comma-separated string or multiple space-delimited strings.
+                        Omit to run all deliverables specified in the config file (default: ())
+  --log-level {INFO,DEBUG}
+                        Set the logging level for the runner script.
+                        NOTE: This does NOT affect the log level of the workflow jobs themselves (default: INFO)
+  --config CONFIG       Path to the configuration file to use for the batch run (default: /mnt/code/batch.json)
+  --level {stage,prod}  The execution level of the batch run (default: stage)
+
+EXAMPLES:
+
+Execute a full staging run:
+    batch
+
+Execute a subset of deliverables in staging:
+    batch --subset ADAM.ADLB ADAM.ADLBHY
+    batch --subset ADAM.ADLB,ADAM.ADLBHY
+
+Execute a production run:
+    batch --level prod
+
+Execute a run using a different config file:
+    batch --config /path/to/config.json
+
+Enable debug logging for the runner script:
+    batch --log-level DEBUG
 ```
 
 ## Development Setup

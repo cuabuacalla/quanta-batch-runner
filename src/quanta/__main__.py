@@ -26,6 +26,33 @@ for _name in disabled_loggers:
 LogLevel = Literal["INFO", "DEBUG"]
 
 
+EXAMPLES = r"""
+EXAMPLES:
+
+Execute a full staging run:
+    batch
+
+Execute a subset of deliverables in staging:
+    batch --subset ADAM.ADLB ADAM.ADLBHY
+    batch --subset ADAM.ADLB,ADAM.ADLBHY
+
+Execute a production run:
+    batch --level prod
+
+Execute a run using a different config file:
+    batch --config /path/to/config.json
+
+Enable debug logging for the runner script:
+    batch --log-level DEBUG
+"""
+
+
+class CustomFormatter(
+    argparse.ArgumentDefaultsHelpFormatter, argparse.RawDescriptionHelpFormatter
+):
+    """Composite formatter class that prints arg defaults and doesn't format the descriptions/epilog text"""
+
+
 @dataclass(frozen=True, kw_only=True)
 class Args:
     log_level: LogLevel
@@ -38,14 +65,15 @@ class Args:
 def arguments(source: Sequence[str] | None = None) -> Args:
     parser = argparse.ArgumentParser(
         description="Execute batch run using Domino Flows",
-        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+        formatter_class=CustomFormatter,
+        epilog=EXAMPLES,
     )
     parser.add_argument(
         "--subset",
         type=str,
         nargs="+",
         default=(),
-        help="Optional subset of deliverables to run. Can be passed as a single comma-separated string or multiple space-delimited strings. Leave empty to run all deliverables specified in the config file",
+        help="Optional subset of deliverables to run. Can be passed as a single comma-separated string or multiple space-delimited strings. Omit to run all deliverables specified in the config file",
     )
     parser.add_argument(
         "--log-level",
