@@ -1,7 +1,7 @@
 import hashlib
 import json
 import logging
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from pathlib import Path
 from typing import Any, TypeVar
 
@@ -12,10 +12,13 @@ from flytekitplugins.domino.task import (
     DatasetSnapshot,
     DominoJobConfig,
     DominoJobTask,
+    EnvironmentRevisionSpecification,
+    EnvironmentRevisionType,
     GitRef,
 )
 
 from .types_ import (
+    EnvironmentConfig,
     InputDeliverable,
     OutputDeliverable,
     ProgramLevel,
@@ -26,6 +29,40 @@ from .util import filetype, item_key
 FileT = TypeVar("FileT")
 
 log = logging.getLogger(__name__)
+
+
+def job_config(
+    command: str,
+    environment: EnvironmentConfig | None = None,
+    main_repo_git_ref: GitRef | None = None,
+    snapshots: Collection[DatasetSnapshot] = (),
+) -> DominoJobConfig:
+    """
+    Factory-like function for creating a domino job config
+
+    Applies any custom values *after* `resolve_job_properties` has been called.
+    This is due to the fact that `resolve_job_properties` straight up overwrites any values initially set in the constructor.
+    Long-term it probably makes sense to have all of the necessary values defined some other way so that `resolve_job_properties` isn't needed,
+    but for now this ensures the job config is what is expected.
+
+    We could also call the `resolveJobDefaults` endpoint ourselves upfront,
+    but that would also require parsing the json response into the correct args which seemed like more work.
+    """
+    config = DominoJobConfig(command)
+    config.resolve_job_properties()
+    config.EnvironmentId = environment.id if environment else config.EnvironmentId
+    config.EnvironmentRevisionSpec = (
+        EnvironmentRevisionSpecification(
+            EnvironmentRevisionType.SomeRevision,
+            environment.revision,
+        )
+        if environment
+        else config.EnvironmentRevisionSpec
+    )
+    config.MainRepoGitRef = main_repo_git_ref or config.MainRepoGitRef
+    # Always override snapshots field since the default is to mount *every* dataset
+    config.DatasetSnapshots = snapshots  # pyright: ignore [reportAttributeAccessIssue]
+    return config
 
 
 def copy_job(level: ProgramLevel, deliverable: InputDeliverable) -> Mapping[str, Any]:
@@ -42,10 +79,10 @@ def copy_job(level: ProgramLevel, deliverable: InputDeliverable) -> Mapping[str,
     task_name = f"Copy {file.stem}"  # Have to leave out extension otherwise it messes up the display
     full_path = file.resolve().as_posix()
 
-    config = DominoJobConfig(
+    config = job_config(
         # Inlining the file path as using $(cat /workflow/inputs/file_path) doesn't work in Domino
-        Command=f"cp {full_path} /workflow/outputs/",
-        DatasetSnapshots=[
+        command=f"cp {full_path} /workflow/outputs/",
+        snapshots=[
             DatasetSnapshot(
                 Id=snapshot.dataset.id,
                 Name=snapshot.dataset.name,
@@ -54,7 +91,6 @@ def copy_job(level: ProgramLevel, deliverable: InputDeliverable) -> Mapping[str,
         ],
     )
     log.debug("Rendered Domino job config: %s", config)
-    config.resolve_job_properties()
     job = DominoJobTask(
         name=task_name,
         domino_job_config=config,
@@ -91,8 +127,10 @@ def batch_job(
         if level == ProgramLevel.STAGE
         else str(level)
     )
-    config = DominoJobConfig(
-        Command=full_cmd, MainRepoGitRef=GitRef(Type="branches", Value=branch)
+    config = job_config(
+        command=full_cmd,
+        environment=deliverable.environment,
+        main_repo_git_ref=GitRef(Type="branches", Value=branch),
     )
     log.debug("Rendered Domino job config: %s", config)
 
