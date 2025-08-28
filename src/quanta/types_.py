@@ -35,8 +35,14 @@ class ProgramLevel(Enum):
 
 
 @dataclass(frozen=True, kw_only=True)
+class EnvironmentConfig:
+    id: str
+    revision: str
+
+
+@dataclass(frozen=True, kw_only=True)
 class ProgramConfig:
-    environment: str
+    environment: EnvironmentConfig
     executor: str
 
 
@@ -153,7 +159,7 @@ class OutputDeliverable:
     This includes the 'executor' used to run the program (i.e. `python`/`Rscript`/`sas`),
     as well as the path to the program relative to the main repo root.
     """
-    environment: str
+    environment: EnvironmentConfig
     depends: Collection[ResolvedDeliverable]
 
     @classmethod
