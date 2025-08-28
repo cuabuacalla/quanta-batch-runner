@@ -1,5 +1,5 @@
-from collections.abc import Collection, Mapping
-from typing import TypedDict
+from collections.abc import Collection, Mapping, MutableMapping
+from typing import Any, TypedDict
 
 from domino import Domino as DominoBase
 
@@ -49,13 +49,14 @@ class Domino(DominoBase):
         self, project_id: str | None = None
     ) -> list[DatasetRwDetailsV1]:
         url = f"{self.host}/api/datasetrw/v2/datasets"
-        params = {"includeProjectInfo": False}
+        params: MutableMapping[str, Any] = {"includeProjectInfo": False}
         if project_id:
             params["projectIdsToInclude"] = project_id
         response = self.request_manager.get(url, params=params).json()
         return [item["dataset"] for item in response["datasets"]]
 
     def get_snapshot(self, snapshot_id: str) -> DatasetRwSnapshotDto:
+        # Have to use v4 endpoint as public one doesn't include snapshot version number for some reason
         url = f"{self.host}/v4/datasetrw/snapshot/{snapshot_id}"
         return self._get(url)["snapshot"]
 
