@@ -20,6 +20,9 @@ build-backend = "pdm.backend"
 [tool.pytest.ini_options]
 testpaths = ["__test__"]
 addopts = ["--import-mode", "importlib"]
+markers = [
+    "domino: marks tests as integration tests that are required to be executed within a Domino workspace/job (deselect with '-m \"not domino\"')",
+]
 
 [tool.basedpyright]
 pythonVersion = "3.10"
@@ -46,7 +49,9 @@ dev = [
 ]
 
 [tool.pdm.scripts]
-test = {shell = "coverage run -m pytest && coverage html"}
+testall = {shell = "coverage run -m pytest && coverage html"}
+testunit = "pytest -m 'not domino'"
+testint = "pytest -m domino"
 
 [tool.coverage.run]
 branch = true
