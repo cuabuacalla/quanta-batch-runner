@@ -22,11 +22,6 @@ class DatasetRwSnapshotDto(DominoResponse):
     version: int
 
 
-class ListEnvironmentsResponse(TypedDict):
-    # TODO: Use public list envs endpoint instead of whatever the Domino lib uses
-    data: Collection[DominoResponse]
-
-
 class Domino(DominoBase):
     """Extended Domino client to include missing endpoints"""
 
@@ -71,3 +66,9 @@ class Domino(DominoBase):
     def list_shared_datasets(self, project_id: str) -> list[str]:
         url = f"{self.host}/api/projects/v1/projects/{project_id}/shared-datasets"
         return self._get(url)["dataset"]["sharedDatasetIds"]
+
+    def get_environment_revision(self, env_id: str) -> str:
+        """Retrieves the latest revision for a compute environment"""
+        url = f"{self.host}/api/environments/v1/environments/{env_id}"
+        resp = self._get(url)
+        return resp["environment"]["latestRevision"]["id"]
