@@ -5,13 +5,16 @@ from collections.abc import Collection, Mapping, MutableMapping
 from graphlib import TopologicalSorter
 from pathlib import Path
 
-from .domino_ import DatasetRwDetailsV1, Domino, ListEnvironmentsResponse
+from requests import RequestException
+
+from .domino_ import DatasetRwDetailsV1, Domino
 from .types_ import (
     BatchConfig,
     ConfigError,
     Deliverable,
     DependencyNotFoundError,
     DominoDataset,
+    EnvironmentConfig,
     InputDeliverable,
     MissingEnvironmentError,
     OutputDeliverable,
@@ -125,7 +128,7 @@ def load(config_path: Path) -> BatchConfig:
 
 def resolve_dependencies(
     deliverables: Mapping[str, Deliverable],
-    environments: Mapping[str, str],
+    environments: Mapping[str, EnvironmentConfig],
     snapshots: Mapping[str, ResolvedSnapshotConfig],
     subset: Collection[str] = (),
 ) -> ResolvedDeliverables:
@@ -169,7 +172,7 @@ def resolve(
     """Resolves all config values against Domino and itself"""
 
     log.info("Resolving config values against Domino")
-    resolve_environments(domino.environments_list(), config.environments)
+    resolved_envs = resolve_environments(domino, config.environments)
     snapshots = {
         name: resolve_snapshot(domino, spec) for name, spec in config.snapshots.items()
     }
@@ -180,7 +183,7 @@ def resolve(
 
     inputs, outputs = resolve_dependencies(
         config.deliverables,
-        config.environments,
+        resolved_envs,
         snapshots,
         subset,
     )
@@ -193,14 +196,18 @@ def resolve(
 
 
 def resolve_environments(
-    envs: ListEnvironmentsResponse, environments: Mapping[str, str]
-):
-    env_ids = {env["id"] for env in envs["data"]}
-    for ext, env_id in environments.items():
-        if env_id not in env_ids:
-            raise MissingEnvironmentError(
-                f"Environment {env_id} for type {ext} not found"
-            )
+    domino: Domino, envs: Mapping[str, str]
+) -> Mapping[str, EnvironmentConfig]:
+    results = {}
+    for ext, env_id in envs.items():
+        with rethrow(
+            RequestException,
+            as_=MissingEnvironmentError,
+            message=f"Environment {env_id} for type {ext} not found",
+        ):
+            rev = domino.get_environment_revision(env_id)
+            results[ext] = EnvironmentConfig(id=env_id, revision=rev)
+    return results
 
 
 def resolve_dataset(domino: Domino, dataset_name: str) -> DatasetRwDetailsV1:
