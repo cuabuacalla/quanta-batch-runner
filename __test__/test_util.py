@@ -1,3 +1,4 @@
+from collections.abc import Collection, Mapping
 from os import PathLike
 from pathlib import Path
 from typing import TypeVar
@@ -9,7 +10,9 @@ from quanta import util
 
 csvfile = FlyteFile[TypeVar("csv")]
 sasfile = FlyteFile[TypeVar("sas")]
-logfile = FlyteFile[TypeVar("log")]
+
+KeyT = TypeVar("KeyT")
+ValueT = TypeVar("ValueT")
 
 
 @pytest.mark.parametrize(
@@ -25,3 +28,35 @@ def test_path_to_flytefile(path: PathLike, expected: FlyteFile):
     assert (
         actual.extension() == expected.extension()
     )  # Normally would use `to_dict` but that's broken right now, see https://github.com/flyteorg/flyte/issues/6560
+
+
+@pytest.mark.parametrize(
+    ["input", "keys", "expected"],
+    [
+        pytest.param(
+            {"a": 1, "b": 2, "c": 3},
+            [],
+            {"a": 1, "b": 2, "c": 3},
+            id="Empty",
+        ),
+        pytest.param(
+            {"a": 1, "b": 2, "c": 3},
+            ["a"],
+            {"a": 1},
+            id="Single",
+        ),
+        pytest.param(
+            {"a": 1, "b": 2, "c": 3},
+            ["a", "c"],
+            {"a": 1, "c": 3},
+            id="Multiple",
+        ),
+    ],
+)
+def test_slice_dict(
+    input: Mapping[KeyT, ValueT],
+    keys: Collection[KeyT],
+    expected: Mapping[KeyT, ValueT],
+):
+    actual = util.slice_dict(input, keys)
+    assert actual == expected

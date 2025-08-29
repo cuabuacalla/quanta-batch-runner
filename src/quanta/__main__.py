@@ -1,44 +1,86 @@
 import argparse
 import hashlib
+import itertools
 import logging
 import os
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Literal
 
-from flytekit import Config, FlyteRemote
+from flytekit import Config, FlyteRemote, Workflow
 
 from . import config, flows
-from .config import ConfigError, ProgramLevel
 from .domino_ import Domino
+from .types_ import ConfigError, ProgramLevel
 from .util import trap
 
 log = logging.getLogger()
 
+# Shut up various loggers (mainly for debug mode)
+disabled_loggers = ["urllib3", "keyring.backend", "asyncio", "root"]
+for _name in disabled_loggers:
+    logging.getLogger(_name).propagate = False
+
+
+LogLevel = Literal["INFO", "DEBUG"]
+
+
+EXAMPLES = r"""
+EXAMPLES:
+
+Execute a full staging run:
+    batch
+
+Execute a subset of deliverables in staging:
+    batch --subset ADAM.ADLB ADAM.ADLBHY
+    batch --subset ADAM.ADLB,ADAM.ADLBHY
+
+Execute a production run:
+    batch --level prod
+
+Execute a run using a different config file:
+    batch --config /path/to/config.json
+
+Enable debug logging for the runner script:
+    batch --log-level DEBUG
+"""
+
+
+class CustomFormatter(
+    argparse.ArgumentDefaultsHelpFormatter, argparse.RawDescriptionHelpFormatter
+):
+    """Composite formatter class that prints arg defaults and doesn't format the descriptions/epilog text"""
+
 
 @dataclass(frozen=True, kw_only=True)
 class Args:
-    debug: bool
+    log_level: LogLevel
     config: Path
     level: ProgramLevel
-    deliverables: Collection[str] = field(default_factory=list[str])
+    subset: Collection[str] = field(default_factory=tuple[str])
+    "Can be either a list of 1 CSV string, or a regular multiple-item list"
 
 
-def arguments() -> Args:
+def arguments(source: Sequence[str] | None = None) -> Args:
     parser = argparse.ArgumentParser(
         description="Execute batch run using Domino Flows",
-        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+        formatter_class=CustomFormatter,
+        epilog=EXAMPLES,
     )
     parser.add_argument(
-        "deliverables",
-        type=list[str],
-        nargs="*",
-        help="Optional subset of deliverables to run. Leave empty to run all deliverables specified in the config file",
+        "--subset",
+        type=str,
+        nargs="+",
+        default=(),
+        help="Optional subset of deliverables to run. Can be passed as a single comma-separated string or multiple space-delimited strings. Omit to run all deliverables specified in the config file",
     )
     parser.add_argument(
-        "--debug",
-        action="store_true",
-        help="Turn on debug logging for the runner script. NOTE: This does NOT affect the log level of the workflow jobs themselves",
+        "--log-level",
+        type=str,
+        choices=LogLevel.__args__,
+        default="INFO",
+        help="Set the logging level for the runner script. NOTE: This does NOT affect the log level of the workflow jobs themselves",
     )
     parser.add_argument(
         "--config",
@@ -49,37 +91,37 @@ def arguments() -> Args:
     parser.add_argument(
         "--level",
         type=ProgramLevel,
+        choices=ProgramLevel,
         default=ProgramLevel.STAGE,
         help="The execution level of the batch run",
     )
-    args = parser.parse_args()
+    args = parser.parse_args(source)
     return Args(**vars(args))
 
 
 @trap(ConfigError, logger=log, __exit=True)
 def main():
     args = arguments()
-    logging.basicConfig(level=logging.DEBUG if args.debug else logging.INFO)
+    logging.basicConfig(level=args.log_level)
     batch_config = config.load(args.config)
+    config.validate(batch_config)
     domino = Domino(
         os.environ["DOMINO_PROJECT_OWNER"],
         os.environ["DOMINO_PROJECT_NAME"],
     )
 
-    resolved = config.resolve(domino, batch_config)
-    name = f"{args.level}:{args.deliverables or 'full'}"
-    workflow = flows.create_workflow(name, args.level, resolved)
-    # Need to also version the generated workflow object due to weird edge cases and the inability to actually *delete* stuff from Flyte
-    workflow_version = flows.version(workflow)
-    composite_version = hashlib.md5(
-        f"{resolved.version}{workflow_version}".encode()
-    ).hexdigest()
+    subset = parse_subset(args.subset)
+    resolved = config.resolve(domino, batch_config, subset)
+    workflow = flows.create_workflow(name(args.level, subset), args.level, resolved)
+
     remote = FlyteRemote(
         config=Config.auto(),
         default_domain="development",  # Value that pyflyte uses, no idea where it gets it from
         default_project=os.environ["FLYTE_DEFAULT_PROJECT"],
     )
-    remote_workflow = remote.register_workflow(workflow, version=composite_version)
+    remote_workflow = remote.register_workflow(
+        workflow, version=version(args.config, workflow)
+    )
     submitted = remote.execute(remote_workflow, {})
     _separator = "-" * 20
     print(
@@ -89,6 +131,44 @@ View workflow progress at:
 {submitted.execution_url}
 {_separator}"""
     )
+
+
+def parse_subset(subset: Collection[str]) -> Collection[str]:
+    """
+    Normalizes the `Args.subset` field into a regular list of strings
+
+    Since we allow users to pass in a single CSV string it may need to be split
+    """
+    # Add `if item` conditional to comprehension to filter out empty strings
+    groups = (item.split(",") for item in subset if item)
+    chained = itertools.chain.from_iterable(groups)
+    return list(chained)
+
+
+def name(level: ProgramLevel, subset: Collection[str]) -> str:
+    """
+    Generates a UI-safe name for the workflow based on the runtime values
+
+    The workflow name cannot have `,` in it for instance as this causes errors in the Domino API when populating the page.
+
+    The name is comprised of the batch run level (i.e. `stage` or `prod`) and the type of batch run (subset or all deliverables).
+    If a subset is defined, the name includes the list of deliverables specified, otherwise `full` is used
+    """
+    items = f"[{'_'.join(sorted(subset))}]"
+    return f"{level}:{items if subset else 'full'}"
+
+
+def version(config_file: Path, workflow: Workflow) -> str:
+    """
+    Produces a consistent version string for a config/workflow combination
+
+    Versioning the workflow in addition to the config is needed due to some weird edge cases,
+    which are complicated by the fact that you cannot overwrite or delete existing objects in Flyte.
+    """
+
+    config_version = config.version(config_file)
+    workflow_version = flows.version(workflow)
+    return hashlib.md5(f"{config_version}{workflow_version}".encode()).hexdigest()
 
 
 if __name__ == "__main__":
