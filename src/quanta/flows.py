@@ -141,7 +141,6 @@ def batch_job(
     )
     log.debug("Rendered Domino job config: %s", config)
 
-    config.resolve_job_properties()
     input_defs: dict[str, FlyteFile[Any]] = {
         item.name.lower(): filetype(item.filename) for item in deliverable.depends
     }
