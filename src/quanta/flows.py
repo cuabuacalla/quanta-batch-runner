@@ -2,12 +2,21 @@ import hashlib
 import json
 import logging
 from collections.abc import Collection, Mapping
+from datetime import timedelta
 from pathlib import Path
 from typing import Any, TypeVar
 
 from flytekit import FlyteFile, Workflow
 from flytekit.core.node import Node
-from flytekitplugins.domino.artifact import DATA, Artifact
+from flytekitplugins.domino.artifact import (
+    DATA,
+    EXPORT_ARTIFACT_TO_DATASET_WORKFLOW_SCRIPT_PATH,
+    LAUNCH_EXPORT_ARTIFACT_SCRIPT_PATH,
+    LAUNCH_EXPORT_ARTIFACT_TO_DATASET_TASK_NAME,
+    Artifact,
+    ExportArtifactArguments,
+    ExportArtifactToDatasetsSpec,
+)
 from flytekitplugins.domino.task import (
     DatasetSnapshot,
     DominoJobConfig,
@@ -71,6 +80,53 @@ def job_config(
     ]
     config.CommitId = artifacts_commit
     return config
+
+
+def export_job(
+    artifacts_commit: str, exports: Collection[ExportArtifactToDatasetsSpec]
+) -> Mapping[str, Any]:
+    """
+    Have to roll our own export job creation since the helper from Domino stupidly only works with the workflow decorator
+
+    This function effectively does the exact same steps as the helper,
+    it just doesn't call the task entity before returning so that it can be added to the workflow
+    """
+    input_defs = {
+        "script": FlyteFile,
+        "domino_helpers": FlyteFile,
+        "kwargs": ExportArtifactArguments,
+    }
+    config = job_config(
+        command="bash /workflow/inputs/script",
+        artifacts_commit=artifacts_commit,
+    )
+    typed_kwargs = ExportArtifactArguments(
+        spec_list=exports,  # pyright: ignore [reportArgumentType]
+        use_project_defaults_for_omitted=False,
+        environment_id=config.EnvironmentId,
+        environment_revision_id=config.EnvironmentRevisionSpec.EnvironmentRevisionId,  # pyright: ignore [reportOptionalMemberAccess]
+        hardware_tier_id=config.HardwareTierId,
+        # Using none since ids are already resolved from config
+        hardware_tier_name=None,
+        environment_name=None,
+        # These are the defaults set in the helper function
+        retries=0,
+        timeout=timedelta(hours=3),
+    )
+    input_vals = {
+        "script": LAUNCH_EXPORT_ARTIFACT_SCRIPT_PATH,
+        "domino_helpers": EXPORT_ARTIFACT_TO_DATASET_WORKFLOW_SCRIPT_PATH,
+        "kwargs": typed_kwargs,
+    }
+    job = DominoJobTask(
+        LAUNCH_EXPORT_ARTIFACT_TO_DATASET_TASK_NAME,
+        domino_job_config=config,
+        inputs=input_defs,
+        cache=False,
+    )
+    kwargs = {"entity": job, **input_vals}
+    log.debug("Export task kwargs: %s", kwargs)
+    return kwargs
 
 
 def copy_job(
@@ -199,7 +255,13 @@ def create_workflow(
         workflow.add_workflow_output(f"{item.name.lower()}_log", node.outputs["log"])
         nodes[key] = node
 
-    # TODO: Add workflow artifact export when 6.1.1 available
+    # Add final step to export artifacts
+    workflow.add_entity(
+        **export_job(
+            config.artifacts_commit,
+            exports=[ExportArtifactToDatasetsSpec(results, config.output_dataset.id)],
+        )
+    )
     log.debug("Rendered workflow:\n %s", workflow)
     return workflow
 
