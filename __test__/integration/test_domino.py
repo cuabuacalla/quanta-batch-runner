@@ -93,8 +93,8 @@ def test_resolve_snapshot(
     [
         pytest.param(
             "hutchpa2",
-            "flows",
-            "b434fe9c708ee0a47a4f462f3a0f18735835e5a9",
+            "quanta-batch-runner",
+            "2391d86684f3b42b5d87cc488a54ba2ec9e8e264",
             id="SBX",
             marks=[pytest.mark.domino(env="sbx")],
         )
