@@ -43,8 +43,12 @@ Enable debug logging for the runner script:
 
 1. Install [`PDM`](https://pdm-project.org)
 2. Clone repo
-3. Run `pdm install`
-   - The Domino Flyte plugins require some additional steps outside of a workspace, inquire for details
+3. Configure venv
+   - If developing inside a Domino workspace: `pip3 install -e . && pip3 install --group test .`
+    - Ensure you're using the `/opt/conda/bin/python` interpreter as that is the venv where the Domino Flyte plugins are installed
+    - Despite specifing an editable install with `-e` you may still need to re-run `pip install -e`  after making code changes due to some weird behavior observed
+   - If developing locally: `pdm install`
+     - The Domino Flyte plugins require some additional steps outside of a workspace, inquire for details
 4. `pdm run $SHELL` to activate a venv shell
 5. Script can be run as `batch` within the venv or externally using `pdm run batch`
   - See `batch --help` for usage details
