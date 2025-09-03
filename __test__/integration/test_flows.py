@@ -22,7 +22,7 @@ from quanta import flows
 from quanta.types_ import DominoDataset, EnvironmentConfig, ResolvedSnapshotConfig
 
 
-@pytest.mark.domino(env="sbx", project="687e8a6a2699c52cca4495c4")
+@pytest.mark.domino(env="sbx", project="68a6136d98d9397b07058cf8")
 @pytest.mark.parametrize(
     ["kwargs", "expected"],
     [
@@ -41,9 +41,10 @@ from quanta.types_ import DominoDataset, EnvironmentConfig, ResolvedSnapshotConf
                     "123456",
                 ),
                 HardwareTierId="small-k8s",
-                MainRepoGitRef=GitRef("branches", "main"),
+                MainRepoGitRef=GitRef("head"),
                 VolumeSizeGiB=10,
                 ExternalVolumeMountIds=[],
+                DatasetSnapshots=[],
             ),
             id="Custom environment",
         ),
@@ -65,6 +66,7 @@ from quanta.types_ import DominoDataset, EnvironmentConfig, ResolvedSnapshotConf
                 HardwareTierId="small-k8s",
                 VolumeSizeGiB=10,
                 ExternalVolumeMountIds=[],
+                DatasetSnapshots=[],
             ),
             id="Custom git ref",
         ),
@@ -82,7 +84,7 @@ from quanta.types_ import DominoDataset, EnvironmentConfig, ResolvedSnapshotConf
                 "/my/custom/program.sh",
                 CommitId="123456",
                 DatasetSnapshots=[DatasetSnapshot(Id="123456", Name="test", Version=1)],
-                MainRepoGitRef=GitRef("branches", "main"),
+                MainRepoGitRef=GitRef("head"),
                 EnvironmentId="6862e3ab18cd5d5cbd36a1fd",
                 EnvironmentRevisionSpec=EnvironmentRevisionSpecification(
                     EnvironmentRevisionType.SomeRevision,
@@ -102,7 +104,7 @@ from quanta.types_ import DominoDataset, EnvironmentConfig, ResolvedSnapshotConf
                 "/my/custom/program.sh",
                 CommitId="123456",
                 DatasetSnapshots=[],
-                MainRepoGitRef=GitRef("branches", "main"),
+                MainRepoGitRef=GitRef("head"),
                 EnvironmentId="6862e3ab18cd5d5cbd36a1fd",
                 EnvironmentRevisionSpec=EnvironmentRevisionSpecification(
                     EnvironmentRevisionType.SomeRevision,
