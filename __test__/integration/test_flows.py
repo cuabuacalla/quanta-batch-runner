@@ -22,7 +22,7 @@ from quanta import flows
 from quanta.types_ import DominoDataset, EnvironmentConfig, ResolvedSnapshotConfig
 
 
-@pytest.mark.domino(install="sbx", project="687e8a6a2699c52cca4495c4")
+@pytest.mark.domino(env="sbx", project="687e8a6a2699c52cca4495c4")
 @pytest.mark.parametrize(
     ["kwargs", "expected"],
     [
