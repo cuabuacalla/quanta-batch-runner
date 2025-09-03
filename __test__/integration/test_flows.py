@@ -1,0 +1,114 @@
+"""
+Integration tests for various interactions with the Domino Flyte plugins
+
+Must be run from within a Domino workspace due to how the plugins are implemented
+
+The Domino install environment and project are annotated for each test as values are platform and/or project-specific
+"""
+
+from collections.abc import Mapping
+from typing import Any
+
+import pytest
+from flytekitplugins.domino.task import (
+    DatasetSnapshot,
+    DominoJobConfig,
+    EnvironmentRevisionSpecification,
+    EnvironmentRevisionType,
+    GitRef,
+)
+
+from quanta import flows
+from quanta.types_ import DominoDataset, EnvironmentConfig, ResolvedSnapshotConfig
+
+
+@pytest.mark.domino(install="sbx", project="687e8a6a2699c52cca4495c4")
+@pytest.mark.parametrize(
+    ["kwargs", "expected"],
+    [
+        pytest.param(
+            {
+                "command": "/my/custom/program.sh",
+                "environment": EnvironmentConfig(id="123456", revision="123456"),
+            },
+            DominoJobConfig(
+                "/my/custom/program.sh",
+                EnvironmentId="123456",
+                EnvironmentRevisionSpec=EnvironmentRevisionSpecification(
+                    EnvironmentRevisionType.SomeRevision,
+                    "123456",
+                ),
+                HardwareTierId="small-k8s",
+                MainRepoGitRef=GitRef("branches", "main"),
+                VolumeSizeGiB=10,
+                ExternalVolumeMountIds=[],
+            ),
+            id="Custom environment",
+        ),
+        pytest.param(
+            {
+                "command": "/my/custom/program.sh",
+                "main_repo_git_ref": GitRef("branches", "test"),
+            },
+            DominoJobConfig(
+                "/my/custom/program.sh",
+                MainRepoGitRef=GitRef("branches", "test"),
+                EnvironmentId="6862e3ab18cd5d5cbd36a1fd",
+                EnvironmentRevisionSpec=EnvironmentRevisionSpecification(
+                    EnvironmentRevisionType.SomeRevision,
+                    "6862e3ab18cd5d5cbd36a1ff",
+                ),
+                HardwareTierId="small-k8s",
+                VolumeSizeGiB=10,
+                ExternalVolumeMountIds=[],
+            ),
+            id="Custom git ref",
+        ),
+        pytest.param(
+            {
+                "command": "/my/custom/program.sh",
+                "snapshots": [
+                    ResolvedSnapshotConfig(
+                        dataset=DominoDataset(name="test", id="123456"), version=1
+                    )
+                ],
+            },
+            DominoJobConfig(
+                "/my/custom/program.sh",
+                DatasetSnapshots=[DatasetSnapshot(Id="123456", Name="test", Version=1)],
+                MainRepoGitRef=GitRef("branches", "main"),
+                EnvironmentId="6862e3ab18cd5d5cbd36a1fd",
+                EnvironmentRevisionSpec=EnvironmentRevisionSpecification(
+                    EnvironmentRevisionType.SomeRevision,
+                    "6862e3ab18cd5d5cbd36a1ff",
+                ),
+                HardwareTierId="small-k8s",
+                VolumeSizeGiB=10,
+                ExternalVolumeMountIds=[],
+            ),
+            id="Custom snapshots",
+        ),
+        # Technically already covered in other scenarios since default is empty list,
+        # but also calling out explicitly here as its own scenario
+        pytest.param(
+            {"command": "/my/custom/program.sh"},
+            DominoJobConfig(
+                "/my/custom/program.sh",
+                DatasetSnapshots=[],
+                MainRepoGitRef=GitRef("branches", "main"),
+                EnvironmentId="6862e3ab18cd5d5cbd36a1fd",
+                EnvironmentRevisionSpec=EnvironmentRevisionSpecification(
+                    EnvironmentRevisionType.SomeRevision,
+                    "6862e3ab18cd5d5cbd36a1ff",
+                ),
+                HardwareTierId="small-k8s",
+                VolumeSizeGiB=10,
+                ExternalVolumeMountIds=[],
+            ),
+            id="No snapshots",
+        ),
+    ],
+)
+def test_job_config_values(kwargs: Mapping[str, Any], expected: DominoJobConfig):
+    actual = flows.job_config(**kwargs)
+    assert actual == expected
