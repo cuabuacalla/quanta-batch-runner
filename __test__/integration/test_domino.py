@@ -86,3 +86,21 @@ def test_resolve_snapshot(
     snapshot: SnapshotConfig, expected: ResolvedSnapshotConfig, domino: Domino
 ):
     assert config.resolve_snapshot(domino, snapshot) == expected
+
+
+@pytest.mark.parametrize(
+    ["owner", "project", "expected"],
+    [
+        pytest.param(
+            "hutchpa2",
+            "flows",
+            "b434fe9c708ee0a47a4f462f3a0f18735835e5a9",
+            id="SBX",
+            marks=[pytest.mark.domino(env="sbx")],
+        )
+    ],
+)
+def test_get_initial_commit(owner: str, project: str, expected: str):
+    domino = Domino(owner, project)
+    actual = domino.get_initial_commit()
+    assert actual == expected

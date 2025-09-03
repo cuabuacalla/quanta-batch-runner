@@ -1,4 +1,5 @@
-from collections.abc import Collection, Mapping, MutableMapping
+import operator
+from collections.abc import Collection, Mapping, MutableMapping, Sequence
 from typing import Any, TypedDict
 
 from domino import Domino as DominoBase
@@ -20,6 +21,15 @@ class DatasetRwDetailsV1(DominoResponse):
 class DatasetRwSnapshotDto(DominoResponse):
     datasetId: str
     version: int
+
+
+class ArtifactRepoCommitDto(TypedDict):
+    id: str
+    name: str
+    commitTime: int
+
+
+commit_time = operator.itemgetter("commitTime")
 
 
 class Domino(DominoBase):
@@ -73,3 +83,9 @@ class Domino(DominoBase):
         url = f"{self.host}/api/environments/v1/environments/{env_id}"
         resp = self._get(url)
         return resp["environment"]["latestRevision"]["id"]
+
+    def get_initial_commit(self) -> str:
+        """Retrieves the initial commit in the artifacts repo"""
+        url = f"{self.host}/v4/projects/{self.project_id}/commits"
+        results: Sequence[ArtifactRepoCommitDto] = self._get(url)
+        return sorted(results, key=commit_time)[0]["id"]
