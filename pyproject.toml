@@ -51,7 +51,8 @@ dev = [
 [tool.pdm.scripts]
 testall = {shell = "coverage run -m pytest && coverage html"}
 testunit = "pytest -m 'not domino'"
-testint = "pytest -m domino"
+# Must supply a Domino installation env (i.e. 'sbx', 'dev', etc) value for integration tests, since the values are env-specific
+testint = "pytest -m domino(env='{args}')"
 
 [tool.coverage.run]
 branch = true
