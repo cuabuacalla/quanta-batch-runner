@@ -23,6 +23,7 @@ from .types_ import (
     OutputDeliverable,
     ProgramLevel,
     ResolvedBatchConfig,
+    ResolvedSnapshotConfig,
 )
 from .util import filetype, item_key
 
@@ -36,7 +37,7 @@ def job_config(
     artifacts_commit: str,
     environment: EnvironmentConfig | None = None,
     main_repo_git_ref: GitRef | None = None,
-    snapshots: Collection[DatasetSnapshot] = (),
+    snapshots: Collection[ResolvedSnapshotConfig] = (),
 ) -> DominoJobConfig:
     """
     Factory-like function for creating a domino job config
@@ -62,7 +63,12 @@ def job_config(
     )
     config.MainRepoGitRef = main_repo_git_ref or config.MainRepoGitRef
     # Always override snapshots field since the default is to mount *every* dataset
-    config.DatasetSnapshots = snapshots  # pyright: ignore [reportAttributeAccessIssue]
+    config.DatasetSnapshots = [
+        DatasetSnapshot(
+            Id=snapshot.dataset.id, Name=snapshot.dataset.name, Version=snapshot.version
+        )
+        for snapshot in snapshots
+    ]
     config.CommitId = artifacts_commit
     return config
 
@@ -79,7 +85,6 @@ def copy_job(
         # If imported dataset doesn't exist then it's a project dataset
         dataset_path = Path("/mnt/data", deliverable.snapshot.dataset.name)
     file = dataset_path / level.value / "main" / "data" / deliverable.filename
-    snapshot = deliverable.snapshot
     task_name = f"Copy {file.stem}"  # Have to leave out extension otherwise it messes up the display
     full_path = file.resolve().as_posix()
 
@@ -87,13 +92,7 @@ def copy_job(
         # Inlining the file path as using $(cat /workflow/inputs/file_path) doesn't work in Domino
         command=f"cp {full_path} /workflow/outputs/",
         artifacts_commit=commit_id,
-        snapshots=[
-            DatasetSnapshot(
-                Id=snapshot.dataset.id,
-                Name=snapshot.dataset.name,
-                Version=snapshot.version,
-            )
-        ],
+        snapshots=[deliverable.snapshot],
     )
     log.debug("Rendered Domino job config: %s", config)
     job = DominoJobTask(
@@ -141,7 +140,6 @@ def batch_job(
     )
     log.debug("Rendered Domino job config: %s", config)
 
-    config.resolve_job_properties()
     input_defs: dict[str, FlyteFile[Any]] = {
         item.name.lower(): filetype(item.filename) for item in deliverable.depends
     }
