@@ -29,10 +29,12 @@ from quanta.types_ import DominoDataset, EnvironmentConfig, ResolvedSnapshotConf
         pytest.param(
             {
                 "command": "/my/custom/program.sh",
+                "artifacts_commit": "123456",
                 "environment": EnvironmentConfig(id="123456", revision="123456"),
             },
             DominoJobConfig(
                 "/my/custom/program.sh",
+                CommitId="123456",
                 EnvironmentId="123456",
                 EnvironmentRevisionSpec=EnvironmentRevisionSpecification(
                     EnvironmentRevisionType.SomeRevision,
@@ -48,10 +50,12 @@ from quanta.types_ import DominoDataset, EnvironmentConfig, ResolvedSnapshotConf
         pytest.param(
             {
                 "command": "/my/custom/program.sh",
+                "artifacts_commit": "123456",
                 "main_repo_git_ref": GitRef("branches", "test"),
             },
             DominoJobConfig(
                 "/my/custom/program.sh",
+                CommitId="123456",
                 MainRepoGitRef=GitRef("branches", "test"),
                 EnvironmentId="6862e3ab18cd5d5cbd36a1fd",
                 EnvironmentRevisionSpec=EnvironmentRevisionSpecification(
@@ -67,6 +71,7 @@ from quanta.types_ import DominoDataset, EnvironmentConfig, ResolvedSnapshotConf
         pytest.param(
             {
                 "command": "/my/custom/program.sh",
+                "artifacts_commit": "123456",
                 "snapshots": [
                     ResolvedSnapshotConfig(
                         dataset=DominoDataset(name="test", id="123456"), version=1
@@ -75,6 +80,7 @@ from quanta.types_ import DominoDataset, EnvironmentConfig, ResolvedSnapshotConf
             },
             DominoJobConfig(
                 "/my/custom/program.sh",
+                CommitId="123456",
                 DatasetSnapshots=[DatasetSnapshot(Id="123456", Name="test", Version=1)],
                 MainRepoGitRef=GitRef("branches", "main"),
                 EnvironmentId="6862e3ab18cd5d5cbd36a1fd",
@@ -91,9 +97,10 @@ from quanta.types_ import DominoDataset, EnvironmentConfig, ResolvedSnapshotConf
         # Technically already covered in other scenarios since default is empty list,
         # but also calling out explicitly here as its own scenario
         pytest.param(
-            {"command": "/my/custom/program.sh"},
+            {"command": "/my/custom/program.sh", "artifacts_commit": "123456"},
             DominoJobConfig(
                 "/my/custom/program.sh",
+                CommitId="123456",
                 DatasetSnapshots=[],
                 MainRepoGitRef=GitRef("branches", "main"),
                 EnvironmentId="6862e3ab18cd5d5cbd36a1fd",

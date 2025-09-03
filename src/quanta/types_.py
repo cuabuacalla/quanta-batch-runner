@@ -196,6 +196,7 @@ class ResolvedBatchConfig:
     inputs: Collection[InputDeliverable]
     outputs: Collection[OutputDeliverable]
     output_dataset: DominoDataset
+    artifacts_commit: str
 
 
 class ResolvedDeliverables(NamedTuple):

@@ -192,6 +192,7 @@ def resolve(
         output_dataset=output_dataset,
         inputs=inputs,
         outputs=outputs,
+        artifacts_commit=domino.get_initial_commit(),
     )
 
 

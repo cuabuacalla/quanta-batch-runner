@@ -33,6 +33,7 @@ log = logging.getLogger(__name__)
 
 def job_config(
     command: str,
+    artifacts_commit: str,
     environment: EnvironmentConfig | None = None,
     main_repo_git_ref: GitRef | None = None,
     snapshots: Collection[DatasetSnapshot] = (),
@@ -62,10 +63,13 @@ def job_config(
     config.MainRepoGitRef = main_repo_git_ref or config.MainRepoGitRef
     # Always override snapshots field since the default is to mount *every* dataset
     config.DatasetSnapshots = snapshots  # pyright: ignore [reportAttributeAccessIssue]
+    config.CommitId = artifacts_commit
     return config
 
 
-def copy_job(level: ProgramLevel, deliverable: InputDeliverable) -> Mapping[str, Any]:
+def copy_job(
+    level: ProgramLevel, deliverable: InputDeliverable, commit_id: str
+) -> Mapping[str, Any]:
     """Simple job that just copies files from a Domino dataset snapshot into the Flyte storage so they can be consumed by downstream tasks"""
     log.debug("Generating task object to ingest %s", deliverable.filename)
     # TODO: Handle the dataset path (local or imported) earlier in the process
@@ -82,6 +86,7 @@ def copy_job(level: ProgramLevel, deliverable: InputDeliverable) -> Mapping[str,
     config = job_config(
         # Inlining the file path as using $(cat /workflow/inputs/file_path) doesn't work in Domino
         command=f"cp {full_path} /workflow/outputs/",
+        artifacts_commit=commit_id,
         snapshots=[
             DatasetSnapshot(
                 Id=snapshot.dataset.id,
@@ -108,6 +113,7 @@ def batch_job(
     deliverable: OutputDeliverable,
     artifact: Artifact,
     registry: Mapping[str, Node],
+    commit_id: str,
 ) -> Mapping[str, Any]:
     """Job that runs a statistical program to generate a deliverable"""
 
@@ -129,6 +135,7 @@ def batch_job(
     )
     config = job_config(
         command=full_cmd,
+        artifacts_commit=commit_id,
         environment=deliverable.environment,
         main_repo_git_ref=GitRef(Type="branches", Value=branch),
     )
@@ -175,14 +182,20 @@ def create_workflow(
     log.debug("Generating copy tasks")
     for item in config.inputs:
         key = item_key(item)
-        node = workflow.add_entity(**copy_job(level, item))
+        node = workflow.add_entity(**copy_job(level, item, config.artifacts_commit))
         nodes[key] = node
 
     log.debug("Generating batch tasks")
     for item in config.outputs:
         key = item_key(item)
         node = workflow.add_entity(
-            **batch_job(level, deliverable=item, artifact=results, registry=nodes)
+            **batch_job(
+                level,
+                deliverable=item,
+                artifact=results,
+                registry=nodes,
+                commit_id=config.artifacts_commit,
+            )
         )
         workflow.add_workflow_output(item.name.lower(), node.outputs[item.name.lower()])
         workflow.add_workflow_output(f"{item.name.lower()}_log", node.outputs["log"])
