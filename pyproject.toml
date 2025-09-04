@@ -20,6 +20,9 @@ build-backend = "pdm.backend"
 [tool.pytest.ini_options]
 testpaths = ["__test__"]
 addopts = ["--import-mode", "importlib"]
+markers = [
+    "domino: marks tests as integration tests that are required to be executed within a Domino workspace/job (deselect with '-m \"not domino\"')",
+]
 
 [tool.basedpyright]
 pythonVersion = "3.10"
@@ -46,7 +49,10 @@ dev = [
 ]
 
 [tool.pdm.scripts]
-test = {shell = "coverage run -m pytest && coverage html"}
+testall = {shell = "coverage run -m pytest && coverage html"}
+testunit = "pytest -m 'not domino'"
+# Must supply a Domino installation env (i.e. 'sbx', 'dev', etc) value for integration tests, since the values are env-specific
+testint = "pytest -m domino(env='{args}')"
 
 [tool.coverage.run]
 branch = true

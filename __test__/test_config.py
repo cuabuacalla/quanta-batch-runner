@@ -9,6 +9,7 @@ from quanta.types_ import (
     ConfigError,
     Deliverable,
     DependencyNotFoundError,
+    EnvironmentConfig,
     MissingEnvironmentError,
     ResolvedDeliverables,
     ResolvedSnapshotConfig,
@@ -178,7 +179,7 @@ def test_config_version(file: Path, expected: str):
 )
 def test_resolve_dependencies(
     deliverables: Mapping[str, Deliverable],
-    environments: Mapping[str, str],
+    environments: Mapping[str, EnvironmentConfig],
     snapshots: Mapping[str, ResolvedSnapshotConfig],
     expected: ResolvedDeliverables,
 ):
@@ -297,8 +298,8 @@ def test_expand(
     ],
 )
 def test_resolve_dependencies_subsets(
-    deliverables: Iterable[Deliverable],
-    environments: Mapping[str, str],
+    deliverables: Mapping[str, Deliverable],
+    environments: Mapping[str, EnvironmentConfig],
     snapshots: Mapping[str, ResolvedSnapshotConfig],
     subset: Collection[str],
     expected: ResolvedDeliverables,
