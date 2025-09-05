@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
-from flytekit import Config, FlyteRemote, Workflow
+from flytekit import Config, FlyteContextManager, FlyteRemote, Workflow
 
 from . import config, flows
 from .domino_ import Domino
@@ -119,10 +119,12 @@ def main():
         default_domain="development",  # Value that pyflyte uses, no idea where it gets it from
         default_project=os.environ["FLYTE_DEFAULT_PROJECT"],
     )
-    remote_workflow = remote.register_workflow(
-        workflow, version=version(args.config, workflow)
-    )
-    submitted = remote.execute(remote_workflow, {})
+    # Must register + execute inside remote context in order for artifact exports to work
+    with FlyteContextManager.with_context(remote.context.new_builder()):
+        remote_workflow = remote.register_workflow(
+            workflow, version=version(args.config, workflow)
+        )
+        submitted = remote.execute(remote_workflow, {})
     _separator = "-" * 20
     print(
         f"""
