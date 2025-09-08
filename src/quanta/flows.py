@@ -275,8 +275,9 @@ def version(workflow: Workflow) -> str:
     """
     checksum = hashlib.md5()
     for node in workflow.nodes:
+        for bind in node.bindings:
+            checksum.update(bind.serialize_to_string())
         task = node.flyte_entity
-        checksum.update(task.interface.serialize_to_string())
         task_config_json = json.dumps(task.task_config, sort_keys=True)
         checksum.update(task_config_json.encode())
     result = checksum.hexdigest()
