@@ -270,13 +270,15 @@ def version(workflow: Workflow) -> str:
     """
     Returns a consistent version string for the generated workflow object.
 
-    Similarly to `config.version`, this function serializes the task configs to a JSON string,
+    Similarly to `config.version`, this function serializes the task interface and configs to a JSON string,
     sorted, and hashes the result.
     """
-    tasks = [node.flyte_entity for node in workflow.nodes]
-    configs = [task.task_config for task in tasks]
-    config_strs = [json.dumps(config, sort_keys=True) for config in configs]
-    config_bytes = [s.encode() for s in config_strs]
-    result = hashlib.md5(b"".join(config_bytes)).hexdigest()
+    checksum = hashlib.md5()
+    for node in workflow.nodes:
+        task = node.flyte_entity
+        checksum.update(task.interface.serialize_to_string())
+        task_config_json = json.dumps(task.task_config, sort_keys=True)
+        checksum.update(task_config_json.encode())
+    result = checksum.hexdigest()
     log.debug("Calculated workflow version: %s", result)
     return result
