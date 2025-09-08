@@ -117,15 +117,16 @@ def main():
 
     subset = parse_subset(args.subset)
     resolved = config.resolve(domino, batch_config, subset)
-    workflow = flows.create_workflow(name(args.level, subset), args.level, resolved)
 
     remote = FlyteRemote(
         config=Config.auto(),
         default_domain="development",  # Value that pyflyte uses, no idea where it gets it from
         default_project=os.environ["FLYTE_DEFAULT_PROJECT"],
     )
-    # Must register + execute inside remote context in order for artifact exports to work
+    # Must create, register, & execute inside remote context in order for artifact exports to work
+    # Otherwise, any file inputs (like the export script used) don't get uploaded and are nonexistent at runtime
     with FlyteContextManager.with_context(remote.context.new_builder()):
+        workflow = flows.create_workflow(name(args.level, subset), args.level, resolved)
         remote_workflow = remote.register_workflow(
             workflow, version=version(args.config, workflow)
         )
