@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Literal
 
 from flytekit import Config, FlyteContextManager, FlyteRemote, Workflow
+from frozendict.monkeypatch import patchOrUnpatchAll
 
 from . import config, flows
 from .domino_ import Domino
@@ -22,6 +23,10 @@ disabled_loggers = ["urllib3", "keyring.backend", "asyncio", "root"]
 for _name in disabled_loggers:
     logging.getLogger(_name).propagate = False
 
+# Unpatch the frozendict json encoder that gets automatically loaded and patched via Domino client import
+# Otherwise, this causes errors in mashumaro when Flyte tries to serialize dataclasses (such as for artifact export)
+# Set warn to false since we're undoing the monkeypatching
+patchOrUnpatchAll(patch=False, warn=False)
 
 LogLevel = Literal["INFO", "DEBUG"]
 
