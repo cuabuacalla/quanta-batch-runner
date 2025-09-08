@@ -175,7 +175,9 @@ def version(config_file: Path, workflow: Workflow) -> str:
 
     config_version = config.version(config_file)
     workflow_version = flows.version(workflow)
-    return hashlib.md5(f"{config_version}{workflow_version}".encode()).hexdigest()
+    combined = hashlib.md5(f"{config_version}{workflow_version}".encode()).hexdigest()
+    log.debug("Combined version: %s", combined)
+    return combined
 
 
 if __name__ == "__main__":
