@@ -8,7 +8,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
-from flytekit import Config, FlyteRemote, Workflow
+from flytekit import Config, FlyteContextManager, FlyteRemote, Workflow
+from frozendict.monkeypatch import patchOrUnpatchAll
 
 from . import config, flows
 from .domino_ import Domino
@@ -22,6 +23,10 @@ disabled_loggers = ["urllib3", "keyring.backend", "asyncio", "root"]
 for _name in disabled_loggers:
     logging.getLogger(_name).propagate = False
 
+# Unpatch the frozendict json encoder that gets automatically loaded and patched via Domino client import
+# Otherwise, this causes errors in mashumaro when Flyte tries to serialize dataclasses (such as for artifact export)
+# Set warn to false since we're undoing the monkeypatching
+patchOrUnpatchAll(patch=False, warn=False)
 
 LogLevel = Literal["INFO", "DEBUG"]
 
@@ -112,17 +117,20 @@ def main():
 
     subset = parse_subset(args.subset)
     resolved = config.resolve(domino, batch_config, subset)
-    workflow = flows.create_workflow(name(args.level, subset), args.level, resolved)
 
     remote = FlyteRemote(
         config=Config.auto(),
         default_domain="development",  # Value that pyflyte uses, no idea where it gets it from
         default_project=os.environ["FLYTE_DEFAULT_PROJECT"],
     )
-    remote_workflow = remote.register_workflow(
-        workflow, version=version(args.config, workflow)
-    )
-    submitted = remote.execute(remote_workflow, {})
+    # Must create, register, & execute inside remote context in order for artifact exports to work
+    # Otherwise, any file inputs (like the export script used) don't get uploaded and are nonexistent at runtime
+    with FlyteContextManager.with_context(remote.context.new_builder()):
+        workflow = flows.create_workflow(name(args.level, subset), args.level, resolved)
+        remote_workflow = remote.register_workflow(
+            workflow, version=version(args.config, workflow)
+        )
+        submitted = remote.execute(remote_workflow, {})
     _separator = "-" * 20
     print(
         f"""
@@ -168,7 +176,9 @@ def version(config_file: Path, workflow: Workflow) -> str:
 
     config_version = config.version(config_file)
     workflow_version = flows.version(workflow)
-    return hashlib.md5(f"{config_version}{workflow_version}".encode()).hexdigest()
+    combined = hashlib.md5(f"{config_version}{workflow_version}".encode()).hexdigest()
+    log.debug("Combined version: %s", combined)
+    return combined
 
 
 if __name__ == "__main__":
