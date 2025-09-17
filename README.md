@@ -40,7 +40,7 @@ Enable debug logging for the runner script:
 ```
 
 ## Config File
-In order to perform a batch run, certain informatino needs to be supplied to the runner such as input dataset snapshots, dependencies between deliverables, and the names of programs. The batch runner reads a JSON configuration file, located by default in the main Git repository as `batch.json`, which will be mounted inside workspaces and jobs at `/mnt/code/batch.json`. Below is a reference of the different fields of the configuration file:
+In order to perform a batch run, certain information needs to be supplied to the runner such as input dataset snapshots, dependencies between deliverables, and the names of programs. The batch runner reads a JSON configuration file, located by default in the main Git repository as `batch.json`, which will be mounted inside workspaces and jobs at `/mnt/code/batch.json`. Below is a reference of the different fields of the configuration file:
 
 ### Top-level
 The top level of the batch config file contains 4 sections:
