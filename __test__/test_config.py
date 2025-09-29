@@ -69,6 +69,12 @@ CONFIGS = TEST_DATA / "configs"
             ConfigError,
             id="Unsupported program type",
         ),
+        pytest.param(CONFIGS / "invalid" / "typo.json", ConfigError, id="Typo"),
+        pytest.param(
+            CONFIGS / "invalid" / "missing_filename.json",
+            ConfigError,
+            id="Missing filename",
+        ),
     ],
 )
 def test_invalid_configs(file: Path, error: type[ErrorT]):
