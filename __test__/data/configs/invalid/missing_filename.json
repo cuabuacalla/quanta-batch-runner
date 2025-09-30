@@ -1,0 +1,27 @@
+{
+    "environments": {
+        ".sas": "6862e3ab18cd5d5cbd36a1fd"
+    },
+    "snapshots": {
+        "SDTM": {
+            "dataset": "SDTM",
+            "tag": "20250812"
+        }
+    },
+    "output_dataset": "ADaM",
+    "deliverables": {
+        "SDTM": {
+            "DM": {
+                "snapshot": "SDTM"
+            }
+        },
+        "ADAM": {
+            "ADSL": {
+                "program": "adsl.sas",
+                "depends": [
+                    "SDTM.DM"
+                ]
+            }
+        }
+    }
+}

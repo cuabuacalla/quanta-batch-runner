@@ -55,8 +55,15 @@ def validate(config: BatchConfig):
     Validates the batch run config by checking the following:
         - All programs listed in deliverables have a corresponding environment
         - All dependencies listed for deliverables are defined in the config
+        - All required config keys are present
     """
     log.info("Validating batch run config")
+
+    log.debug("Checking config keys")
+    for item in config.deliverables.values():
+        if item.depends and not item.program:
+            # Cannot have deliverable with dependencies but no program
+            raise ConfigError(f"Missing program for deliverable: {item_key(item)}")
 
     log.debug("Validating environments")
     for item in config.deliverables.values():
@@ -105,6 +112,10 @@ def load(config_path: Path) -> BatchConfig:
     items = {}
     for group_name, group in data["deliverables"].items():
         for deliverable_name, spec in group.items():
+            if "filename" not in spec:
+                raise ConfigError(
+                    f"Missing filename for deliverable: {group_name}.{deliverable_name}"
+                )
             filename = Path(spec["filename"])
             program = Path(spec["program"]) if "program" in spec else None
             deliverable = Deliverable(

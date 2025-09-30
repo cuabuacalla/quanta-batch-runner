@@ -1,0 +1,45 @@
+{
+   "output_dataset" : "CEXV811A1_CEXV811A12201_CSR_01_ADaM_BLINDED",
+   "environments" : {
+      ".sas" : "682378925d540721158a817a",
+      ".R" : "6879544c61476b6a99ab0812",
+      ".py" : "6879544c61476b6a99ab0812"
+   },
+   "snapshots" : {
+      "SDTM" : {
+         "tag" : "E2E_Design_Team_Demo",
+         "dataset" : "CEXV811A1_CEXV811A12201_SDTM_BLINDED"
+      }
+   },
+   "deliverables" : {
+      "ADAM" : {
+         "ADSL" : {
+            "depends" : [
+               "SDTM.DD",
+               "SDTM.DM",
+               "SDTM.DS"
+            ],
+            "progam" : "adsl.sas",
+            "filename" : "adsl.sas7bdat"
+         }
+      },
+      "SDTM" : {
+         "DD" : {
+            "snapshot" : "SDTM",
+            "filename" : "dd.sas7bdat"
+         },
+         "DM" : {
+            "snapshot" : "SDTM",
+            "filename" : "dm.sas7bdat"
+         },
+         "DS" : {
+            "snapshot" : "SDTM",
+            "filename" : "ds.sas7bdat"
+         },
+         "MH" : {
+            "snapshot" : "SDTM",
+            "filename" : "mh.sas7bdat"
+         }
+      }
+   }
+}
