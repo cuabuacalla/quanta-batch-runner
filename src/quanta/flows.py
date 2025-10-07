@@ -33,6 +33,7 @@ from .types_ import (
     ProgramLevel,
     ResolvedBatchConfig,
     ResolvedSnapshotConfig,
+    RuntimeConfig,
 )
 from .util import filetype, item_key
 
@@ -45,6 +46,7 @@ def job_config(
     command: str,
     artifacts_commit: str,
     environment: EnvironmentConfig | None = None,
+    hardware_tier: str | None = None,
     main_repo_git_ref: GitRef | None = None,
     snapshots: Collection[ResolvedSnapshotConfig] = (),
 ) -> DominoJobConfig:
@@ -70,6 +72,7 @@ def job_config(
         if environment
         else config.EnvironmentRevisionSpec
     )
+    config.HardwareTierId = hardware_tier or config.HardwareTierId
     config.MainRepoGitRef = main_repo_git_ref or config.MainRepoGitRef
     # Always override snapshots field since the default is to mount *every* dataset
     config.DatasetSnapshots = [
@@ -83,7 +86,9 @@ def job_config(
 
 
 def export_job(
-    artifacts_commit: str, exports: Collection[ExportArtifactToDatasetsSpec]
+    artifacts_commit: str,
+    runtime: RuntimeConfig,
+    exports: Collection[ExportArtifactToDatasetsSpec],
 ) -> Mapping[str, Any]:
     """
     Have to roll our own export job creation since the helper from Domino stupidly only works with the workflow decorator
@@ -99,6 +104,8 @@ def export_job(
     config = job_config(
         command="bash /workflow/inputs/script",
         artifacts_commit=artifacts_commit,
+        environment=runtime.environment,
+        hardware_tier=runtime.hardware_tier,
     )
     typed_kwargs = ExportArtifactArguments(
         spec_list=exports,  # pyright: ignore [reportArgumentType]
@@ -259,6 +266,7 @@ def create_workflow(
     workflow.add_entity(
         **export_job(
             config.artifacts_commit,
+            runtime=config.runtime_config,
             exports=[ExportArtifactToDatasetsSpec(results, config.output_dataset.id)],
         )
     )
