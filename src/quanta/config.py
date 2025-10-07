@@ -228,12 +228,15 @@ def resolve_dataset(domino: Domino, dataset_name: str) -> DatasetRwDetailsV1:
         "Resolving dataset name %s against project %s", dataset_name, domino.project_id
     )
     project_datasets = domino.list_datasets_v2(domino.project_id)
+    log.debug(f"Project datasets for {domino.project_id}: {project_datasets}")
     shared_datasets_ids = domino.list_shared_datasets(
         domino.project_id  # pyright: ignore [reportArgumentType]
     )
+    log.debug(f"Shared dataset ids for {domino.project_id}: {shared_datasets_ids}")
     shared_datasets = [
         domino.get_dataset(dataset_id) for dataset_id in shared_datasets_ids
     ]
+    log.debug(f"Shared datasets for {domino.project_id}: {shared_datasets}")
     dataset_names_map = {
         dataset["name"]: dataset for dataset in project_datasets + shared_datasets
     }
@@ -252,6 +255,7 @@ def resolve_snapshot(
     """Resolves a dataset name and snapshot tag into a spec for Flows"""
     log.debug("Resolving snapshot %s against project %s", snapshot, domino.project_id)
     dataset = resolve_dataset(domino, snapshot.dataset)
+    log.debug(f"Dataset for snapshot: {dataset}")
     with rethrow(
         KeyError,
         as_=ConfigError,
@@ -259,6 +263,7 @@ def resolve_snapshot(
     ):
         log.debug("Found tags for dataset snapshots: %s", dataset["tags"])
         snapshot_details = domino.get_snapshot(dataset["tags"][snapshot.tag])
+        log.debug(f"Snapshot details: {snapshot_details}")
 
     return ResolvedSnapshotConfig(
         dataset=DominoDataset(name=snapshot.dataset, id=dataset["id"]),

@@ -1,3 +1,4 @@
+import logging
 import operator
 from collections.abc import Collection, Mapping, MutableMapping, Sequence
 from typing import Any, TypedDict
@@ -31,6 +32,8 @@ class ArtifactRepoCommitDto(TypedDict):
 
 commit_time = operator.itemgetter("commitTime")
 
+log = logging.getLogger(__name__)
+
 
 class Domino(DominoBase):
     """Extended Domino client to include missing endpoints"""
@@ -62,20 +65,24 @@ class Domino(DominoBase):
         params: MutableMapping[str, Any] = {"includeProjectInfo": False}
         if project_id:
             params["projectIdsToInclude"] = project_id
+        log.debug(f"list_datasets_v2: {params}")
         response = self.request_manager.get(url, params=params).json()
         return [item["dataset"] for item in response["datasets"]]
 
     def get_snapshot(self, snapshot_id: str) -> DatasetRwSnapshotDto:
         # Have to use v4 endpoint as public one doesn't include snapshot version number for some reason
         url = f"{self.host}/v4/datasetrw/snapshot/{snapshot_id}"
+        log.debug(f"get_snapshot: {snapshot_id}")
         return self._get(url)["snapshot"]
 
     def get_dataset(self, dataset_id: str) -> DatasetRwDetailsV1:
         url = f"{self.host}/api/datasetrw/v1/datasets/{dataset_id}"
+        log.debug(f"get_dataset: {dataset_id}")
         return self._get(url)["dataset"]
 
     def list_shared_datasets(self, project_id: str) -> list[str]:
         url = f"{self.host}/api/projects/v1/projects/{project_id}/shared-datasets"
+        log.debug(f"list_shared_datasets: {project_id}")
         return self._get(url)["dataset"]["sharedDatasetIds"]
 
     def get_environment_revision(self, env_id: str) -> str:
