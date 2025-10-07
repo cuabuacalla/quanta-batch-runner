@@ -1,6 +1,7 @@
 import hashlib
 import json
 import logging
+import os
 from collections.abc import Collection, Mapping, MutableMapping
 from graphlib import TopologicalSorter
 from pathlib import Path
@@ -23,6 +24,7 @@ from .types_ import (
     ResolvedDeliverable,
     ResolvedDeliverables,
     ResolvedSnapshotConfig,
+    RuntimeConfig,
     SnapshotConfig,
 )
 from .util import item_key, rethrow
@@ -177,12 +179,24 @@ def resolve_dependencies(
     return ResolvedDeliverables(inputs, outputs)
 
 
+def resolve_runtime(domino: Domino, job_id: str) -> RuntimeConfig:
+    log.debug("Resolving current runtime config")
+    resp = domino.job_runtime_execution_details(job_id)
+    env = EnvironmentConfig(
+        id=resp["environment"]["environmentId"],
+        revision=resp["environment"]["environmentRevisionId"],
+    )
+    return RuntimeConfig(environment=env, hardware_tier=resp["hardwareTier"]["id"])
+
+
 def resolve(
     domino: Domino, config: BatchConfig, subset: Collection[str]
 ) -> ResolvedBatchConfig:
     """Resolves all config values against Domino and itself"""
 
     log.info("Resolving config values against Domino")
+    log.debug("Resolving current execution environment")
+    runtime = resolve_runtime(domino, job_id=os.environ["DOMINO_RUN_ID"])
     resolved_envs = resolve_environments(domino, config.environments)
     snapshots = {
         name: resolve_snapshot(domino, spec) for name, spec in config.snapshots.items()
@@ -204,6 +218,7 @@ def resolve(
         inputs=inputs,
         outputs=outputs,
         artifacts_commit=domino.get_initial_commit(),
+        runtime_config=runtime,
     )
 
 
