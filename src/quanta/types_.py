@@ -41,6 +41,12 @@ class EnvironmentConfig:
 
 
 @dataclass(frozen=True, kw_only=True)
+class RuntimeConfig:
+    environment: EnvironmentConfig
+    hardware_tier: str
+
+
+@dataclass(frozen=True, kw_only=True)
 class ProgramConfig:
     environment: EnvironmentConfig
     executor: str
@@ -197,6 +203,7 @@ class ResolvedBatchConfig:
     outputs: Collection[OutputDeliverable]
     output_dataset: DominoDataset
     artifacts_commit: str
+    runtime_config: RuntimeConfig
 
 
 class ResolvedDeliverables(NamedTuple):
