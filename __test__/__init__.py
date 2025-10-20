@@ -19,46 +19,54 @@ ENVIRONMENTS = {
     ".sas": "6862e3ab18cd5d5cbd36a1fd",
     ".R": "6862e3ab18cd5d5cbd36a1fd",
 }
-SNAPSHOTS = {"SDTM": SnapshotConfig(dataset="SDTM", tag="20250812")}
+SNAPSHOTS = {
+    "SDTM": SnapshotConfig(dataset="SDTM", tag="SDTM_20250812"),
+    "Rpkgs": SnapshotConfig(dataset="Rpackages", tag="RELEASE_20251020"),
+}
 DELIVERABLES = {
     "DM": Deliverable(
         group="SDTM",
         name="DM",
         filename=Path("dm.xpt"),
-        snapshot="SDTM",
+        snapshots=["SDTM"],
+        program=Path("delete"),
     ),
     "AE": Deliverable(
         group="SDTM",
         name="AE",
         filename=Path("ae.xpt"),
-        snapshot="SDTM",
+        snapshots=["SDTM"],
+        program=Path("delete"),
     ),
     "LB": Deliverable(
         group="SDTM",
         name="LB",
         filename=Path("lb.xpt"),
-        snapshot="SDTM",
+        snapshots=["SDTM"],
+        program=Path("delete"),
     ),
     "ADSL": Deliverable(
         group="ADAM",
         name="ADSL",
-        filename=Path("adsl.sas7bdat"),
-        program=Path("adsl.sas"),
-        depends=("SDTM.DM",),
+        filename=Path("adsl.parquet"),
+        program=Path("adsl.R"),
+        snapshots=("SDTM", "Rpkgs"),
     ),
     "ADAE": Deliverable(
         group="ADAM",
         name="ADAE",
         filename=Path("adae.sas7bdat"),
         program=Path("adae.sas"),
-        depends=("ADAM.ADSL", "SDTM.AE"),
+        depends=("ADAM.ADSL",),
+        snapshots=("SDTM",),
     ),
     "ADLB": Deliverable(
         group="ADAM",
         name="ADLB",
         filename=Path("adlb.sas7bdat"),
         program=Path("adlb.sas"),
-        depends=("ADAM.ADSL", "SDTM.LB"),
+        depends=("ADAM.ADSL",),
+        snapshots=("SDTM",),
     ),
     "ADLBHY": Deliverable(
         group="ADAM",

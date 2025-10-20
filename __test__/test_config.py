@@ -12,7 +12,6 @@ from quanta.types_ import (
     ResolvedDeliverables,
     ResolvedSnapshotConfig,
 )
-from quanta.util import ErrorT
 
 from . import (
     DELIVERABLES,
@@ -85,9 +84,6 @@ def test_invalid_configs(file: Path):
                 output_dataset="ADaM",
                 snapshots=SNAPSHOTS,
                 deliverables={
-                    "SDTM.DM": DELIVERABLES["DM"],
-                    "SDTM.AE": DELIVERABLES["AE"],
-                    "SDTM.LB": DELIVERABLES["LB"],
                     "ADAM.ADSL": DELIVERABLES["ADSL"],
                     "ADAM.ADAE": DELIVERABLES["ADAE"],
                     "ADAM.ADLB": DELIVERABLES["ADLB"],
