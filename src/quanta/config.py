@@ -13,11 +13,9 @@ from .types_ import (
     BatchConfig,
     ConfigError,
     Deliverable,
-    DependencyNotFoundError,
     DominoDataset,
     EnvironmentConfig,
     InputDeliverable,
-    MissingEnvironmentError,
     OutputDeliverable,
     ProgramConfig,
     ResolvedBatchConfig,
@@ -72,7 +70,7 @@ def validate(config: BatchConfig):
         if item.program:
             program_type = Path(item.program).suffix
             if program_type not in config.environments:
-                raise MissingEnvironmentError(
+                raise ConfigError(
                     f"No environment configured for {program_type}",
                 )
             if program_type not in EXECUTORS:
@@ -83,9 +81,7 @@ def validate(config: BatchConfig):
         if item.depends:
             for dependency in item.depends:
                 if dependency not in config.deliverables:
-                    raise DependencyNotFoundError(
-                        f"Could not resolve dependency {dependency}"
-                    )
+                    raise ConfigError(f"Could not resolve dependency {dependency}")
 
     log.info("Batch run config is valid")
 
@@ -229,7 +225,7 @@ def resolve_environments(
     for ext, env_id in envs.items():
         with rethrow(
             RequestException,
-            as_=MissingEnvironmentError,
+            as_=ConfigError,
             message=f"Environment {env_id} for type {ext} not found",
         ):
             rev = domino.get_environment_revision(env_id)

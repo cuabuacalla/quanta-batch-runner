@@ -1,4 +1,4 @@
-from collections.abc import Collection, Iterable, Mapping
+from collections.abc import Collection, Mapping
 from pathlib import Path
 
 import pytest
@@ -8,9 +8,7 @@ from quanta.types_ import (
     BatchConfig,
     ConfigError,
     Deliverable,
-    DependencyNotFoundError,
     EnvironmentConfig,
-    MissingEnvironmentError,
     ResolvedDeliverables,
     ResolvedSnapshotConfig,
 )
@@ -56,12 +54,12 @@ CONFIGS = TEST_DATA / "configs"
         ),
         pytest.param(
             CONFIGS / "invalid" / "missing_env.json",
-            MissingEnvironmentError,
+            ConfigError,
             id="Missing environment mapping for file type",
         ),
         pytest.param(
             CONFIGS / "invalid" / "missing_deps.json",
-            DependencyNotFoundError,
+            ConfigError,
             id="Missing dependency definition",
         ),
         pytest.param(

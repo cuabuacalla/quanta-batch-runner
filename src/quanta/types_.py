@@ -11,14 +11,6 @@ class ConfigError(Exception):
     pass
 
 
-class MissingEnvironmentError(ConfigError):
-    pass
-
-
-class DependencyNotFoundError(ConfigError):
-    pass
-
-
 class ProgramLevel(Enum):
     STAGE = "stage"
     PROD = "prod"
