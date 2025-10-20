@@ -2,6 +2,7 @@ import hashlib
 import json
 import logging
 import os
+from collections import OrderedDict
 from collections.abc import Collection, Mapping, MutableMapping, Sequence
 from graphlib import TopologicalSorter
 from pathlib import Path
@@ -153,25 +154,16 @@ def resolve_dependencies(
     sorter = TopologicalSorter(graph)
     ordered = [deliverables[key] for key in sorter.static_order()]
 
-    # Create resolved inputs first since they have no dependencies
-    inputs = [
-        InputDeliverable.from_config(item, snapshots)
-        for item in ordered
-        if item.snapshot
-    ]
-    # Generate the initial registry from the resolved inputs
-    registry: MutableMapping[str, ResolvedDeliverable] = {
-        item_key(item): item for item in inputs
-    }
+    # Regular dicts preserve insertion order since 3.7, but being explicit here
+    registry: MutableMapping[str, ResolvedDeliverable] = OrderedDict()
     # Go through and resolve each output one by one, updating the registry as we go
-    outputs = []
     for item in ordered:
-        if item.program:
-            output = OutputDeliverable.from_config(item, registry, program_configs)
-            outputs.append(output)
-            registry[item_key(output)] = output
+        deliverable = ResolvedDeliverable.from_config(
+            item, snapshots, registry, program_configs
+        )
+        registry[item_key(deliverable)] = deliverable
 
-    return ResolvedDeliverables(inputs, outputs)
+    return list(registry.values())
 
 
 def resolve_runtime(domino: Domino, job_id: str) -> RuntimeConfig:
