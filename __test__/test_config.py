@@ -27,61 +27,50 @@ CONFIGS = TEST_DATA / "configs"
 
 
 @pytest.mark.parametrize(
-    ["file", "error"],
+    ["file"],
     [
-        pytest.param(
-            CONFIGS / "invalid" / "empty.json", ConfigError, id="Empty config"
-        ),
+        pytest.param(CONFIGS / "invalid" / "empty.json", id="Empty config"),
         pytest.param(
             CONFIGS / "invalid" / "missing_output_dataset.json",
-            ConfigError,
             id="Missing output dataset",
         ),
         pytest.param(
             CONFIGS / "invalid" / "missing_envs.json",
-            ConfigError,
             id="Missing environments",
         ),
         pytest.param(
             CONFIGS / "invalid" / "missing_snapshots.json",
-            ConfigError,
             id="Missing snapshots",
         ),
         pytest.param(
             CONFIGS / "invalid" / "missing_deliverables.json",
-            ConfigError,
             id="Missing deliverables",
         ),
         pytest.param(
             CONFIGS / "invalid" / "missing_env.json",
-            ConfigError,
             id="Missing environment mapping for file type",
         ),
         pytest.param(
             CONFIGS / "invalid" / "missing_deps.json",
-            ConfigError,
             id="Missing dependency definition",
         ),
         pytest.param(
             CONFIGS / "invalid" / "unknown_executor.json",
-            ConfigError,
             id="Unsupported program type",
         ),
-        pytest.param(CONFIGS / "invalid" / "typo.json", ConfigError, id="Typo"),
+        pytest.param(CONFIGS / "invalid" / "typo.json", id="Typo"),
         pytest.param(
             CONFIGS / "invalid" / "missing_filename.json",
-            ConfigError,
             id="Missing filename",
         ),
         pytest.param(
             CONFIGS / "invalid" / "missing_program.json",
-            ConfigError,
             id="Missing program",
         ),
     ],
 )
-def test_invalid_configs(file: Path, error: type[ErrorT]):
-    with pytest.raises(error):
+def test_invalid_configs(file: Path):
+    with pytest.raises(ConfigError):
         loaded = config.load(file)
         config.validate(loaded)
 
