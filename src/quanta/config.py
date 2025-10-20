@@ -107,22 +107,24 @@ def load(config_path: Path) -> BatchConfig:
         name: SnapshotConfig(**spec) for name, spec in data["snapshots"].items()
     }
 
+    required_keys = ["filename", "program"]
     items = {}
     for group_name, group in data["deliverables"].items():
         for deliverable_name, spec in group.items():
-            if "filename" not in spec:
+            missing = required_keys - spec.keys()
+            if missing:
                 raise ConfigError(
-                    f"Missing filename for deliverable: {group_name}.{deliverable_name}"
+                    f"Deliverable [{group_name}.{deliverable_name}] missing required configration keys: {missing}"
                 )
             filename = Path(spec["filename"])
-            program = Path(spec["program"]) if "program" in spec else None
+            program = Path(spec["program"])
             deliverable = Deliverable(
                 group=group_name,
                 name=deliverable_name,
                 filename=filename,
                 program=program,
                 depends=tuple(spec.get("depends", ())),
-                snapshot=spec.get("snapshot"),
+                snapshots=tuple(spec.get("snapshots", ())),
             )
             key = item_key(deliverable)
             items[key] = deliverable

@@ -79,15 +79,14 @@ class Deliverable:
     "The category of the deliverable (i.e. `SDTM`, `ADaM`, `TFL`, etc)"
     filename: Path
     "The file name of the deliverable (i.e. `adsl.sas7bdat`)"
-    program: Path | None = None
-    "The program used to generate the deliverable (i.e. `ADSL.sas`). Not used for inputs"
+    program: Path
+    "The program used to generate the deliverable (i.e. `ADSL.sas`)"
     depends: Collection[str] = field(default_factory=tuple[str])
-    "List of other deliverables that this deliverable requires. Not used for inputs"
-    snapshot: str | None = None
+    "List of other program-generated deliverables that this deliverable requires"
+    snapshots: Collection[str] = field(default_factory=tuple[str])
     """
-    The name of the snapshot that this deliverable originates from.
+    The name of snapshots that this deliverable reads dependency files from (not program-generated).
     Must correspond to an entry defined in the `snapshots` section of the config file.
-    Only used for inputs
     """
 
 
