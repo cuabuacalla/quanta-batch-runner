@@ -35,7 +35,7 @@ CONFIGS = TEST_DATA / "configs"
             CONFIGS / "invalid" / "empty.json", ConfigError, id="Empty config"
         ),
         pytest.param(
-            CONFIGS / "invalid" / "missing_output.json",
+            CONFIGS / "invalid" / "missing_output_dataset.json",
             ConfigError,
             id="Missing output dataset",
         ),
@@ -74,6 +74,11 @@ CONFIGS = TEST_DATA / "configs"
             CONFIGS / "invalid" / "missing_filename.json",
             ConfigError,
             id="Missing filename",
+        ),
+        pytest.param(
+            CONFIGS / "invalid" / "missing_program.json",
+            ConfigError,
+            id="Missing program",
         ),
     ],
 )
