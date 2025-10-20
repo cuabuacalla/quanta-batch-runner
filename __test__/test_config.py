@@ -1,4 +1,4 @@
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Mapping, Sequence
 from pathlib import Path
 
 import pytest
@@ -9,7 +9,7 @@ from quanta.types_ import (
     ConfigError,
     Deliverable,
     EnvironmentConfig,
-    ResolvedDeliverables,
+    ResolvedDeliverable,
     ResolvedSnapshotConfig,
 )
 
@@ -130,43 +130,30 @@ def test_config_version(file: Path, expected: str):
         pytest.param(
             {
                 "ADAM.ADSL": DELIVERABLES["ADSL"],
-                "SDTM.DM": DELIVERABLES["DM"],
             },
             ENVIRONMENTS,
             RESOLVED_SNAPSHOTS,
-            ResolvedDeliverables(
-                [RESOLVED_DELIVERABLES["DM"]],
-                [RESOLVED_DELIVERABLES["ADSL"]],
-            ),
+            [RESOLVED_DELIVERABLES["ADSL"]],
             id="Input to Output",
         ),
         pytest.param(
             {
                 "TEST.TEST1": DELIVERABLES["TEST1"],
-                "SDTM.DM": DELIVERABLES["DM"],
                 "TEST.TEST2": DELIVERABLES["TEST2"],
             },
             ENVIRONMENTS,
             RESOLVED_SNAPSHOTS,
-            ResolvedDeliverables(
-                [RESOLVED_DELIVERABLES["DM"]],
-                [RESOLVED_DELIVERABLES["TEST1"], RESOLVED_DELIVERABLES["TEST2"]],
-            ),
+            [RESOLVED_DELIVERABLES["TEST1"], RESOLVED_DELIVERABLES["TEST2"]],
             id="Output to Output",
         ),
         pytest.param(
             {
                 "ADAM.ADAE": DELIVERABLES["ADAE"],
-                "SDTM.DM": DELIVERABLES["DM"],
                 "ADAM.ADSL": DELIVERABLES["ADSL"],
-                "SDTM.AE": DELIVERABLES["AE"],
             },
             ENVIRONMENTS,
             RESOLVED_SNAPSHOTS,
-            ResolvedDeliverables(
-                [RESOLVED_DELIVERABLES["DM"], RESOLVED_DELIVERABLES["AE"]],
-                [RESOLVED_DELIVERABLES["ADSL"], RESOLVED_DELIVERABLES["ADAE"]],
-            ),
+            [RESOLVED_DELIVERABLES["ADSL"], RESOLVED_DELIVERABLES["ADAE"]],
             id="Multiple",
         ),
     ],
@@ -175,7 +162,7 @@ def test_resolve_dependencies(
     deliverables: Mapping[str, Deliverable],
     environments: Mapping[str, EnvironmentConfig],
     snapshots: Mapping[str, ResolvedSnapshotConfig],
-    expected: ResolvedDeliverables,
+    expected: Sequence[ResolvedDeliverable],
 ):
     actual = config.resolve_dependencies(deliverables, environments, snapshots)
     assert actual == expected
@@ -186,44 +173,38 @@ def test_resolve_dependencies(
     [
         pytest.param(
             {"SDTM.DM"},
-            {"SDTM.DM": DELIVERABLES["DM"]},
+            {},
             {"SDTM.DM"},
             id="Base case",
         ),
         pytest.param(
             {"ADAM.ADSL"},
             {
-                "SDTM.DM": DELIVERABLES["DM"],
                 "ADAM.ADSL": DELIVERABLES["ADSL"],
                 "TEST.TEST1": DELIVERABLES["TEST1"],
             },
-            {"SDTM.DM", "ADAM.ADSL"},
+            {"ADAM.ADSL"},
             id="Depth=1",
         ),
         pytest.param(
             {"TEST.TEST2"},
             {
-                "SDTM.DM": DELIVERABLES["DM"],
                 "ADAM.ADSL": DELIVERABLES["ADSL"],
                 "TEST.TEST1": DELIVERABLES["TEST1"],
                 "TEST.TEST2": DELIVERABLES["TEST2"],
             },
-            {"SDTM.DM", "TEST.TEST1", "TEST.TEST2"},
+            {"TEST.TEST1", "TEST.TEST2"},
             id="Depth>1",
         ),
         pytest.param(
             {"ADAM.ADLB", "ADAM.ADLBHY"},
             {
-                "SDTM.DM": DELIVERABLES["DM"],
                 "ADAM.ADSL": DELIVERABLES["ADSL"],
-                "SDTM.LB": DELIVERABLES["LB"],
                 "ADAM.ADLB": DELIVERABLES["ADLB"],
                 "TEST.TEST1": DELIVERABLES["TEST1"],
                 "ADAM.ADLBHY": DELIVERABLES["ADLBHY"],
             },
             {
-                "SDTM.DM",
-                "SDTM.LB",
                 "ADAM.ADSL",
                 "ADAM.ADLB",
                 "ADAM.ADLBHY",
@@ -248,45 +229,33 @@ def test_expand(
             {
                 "ADAM.ADSL": DELIVERABLES["ADSL"],
                 "ADAM.ADLB": DELIVERABLES["ADLB"],
-                "SDTM.DM": DELIVERABLES["DM"],
-                "SDTM.LB": DELIVERABLES["LB"],
                 "ADAM.ADAE": DELIVERABLES["ADAE"],
-                "SDTM.AE": DELIVERABLES["AE"],
                 "ADAM.ADLBHY": DELIVERABLES["ADLBHY"],
             },
             ENVIRONMENTS,
             RESOLVED_SNAPSHOTS,
             ["ADAM.ADAE"],
-            ResolvedDeliverables(
-                [RESOLVED_DELIVERABLES["DM"], RESOLVED_DELIVERABLES["AE"]],
-                [
-                    RESOLVED_DELIVERABLES["ADSL"],
-                    RESOLVED_DELIVERABLES["ADAE"],
-                ],
-            ),
+            [
+                RESOLVED_DELIVERABLES["ADSL"],
+                RESOLVED_DELIVERABLES["ADAE"],
+            ],
             id="Single",
         ),
         pytest.param(
             {
                 "ADAM.ADSL": DELIVERABLES["ADSL"],
                 "ADAM.ADLB": DELIVERABLES["ADLB"],
-                "SDTM.DM": DELIVERABLES["DM"],
-                "SDTM.LB": DELIVERABLES["LB"],
                 "ADAM.ADAE": DELIVERABLES["ADAE"],
-                "SDTM.AE": DELIVERABLES["AE"],
                 "ADAM.ADLBHY": DELIVERABLES["ADLBHY"],
             },
             ENVIRONMENTS,
             RESOLVED_SNAPSHOTS,
             ["ADAM.ADLB", "ADAM.ADLBHY"],
-            ResolvedDeliverables(
-                [RESOLVED_DELIVERABLES["DM"], RESOLVED_DELIVERABLES["LB"]],
-                [
-                    RESOLVED_DELIVERABLES["ADSL"],
-                    RESOLVED_DELIVERABLES["ADLB"],
-                    RESOLVED_DELIVERABLES["ADLBHY"],
-                ],
-            ),
+            [
+                RESOLVED_DELIVERABLES["ADSL"],
+                RESOLVED_DELIVERABLES["ADLB"],
+                RESOLVED_DELIVERABLES["ADLBHY"],
+            ],
             id="Multiple",
         ),
     ],
@@ -296,7 +265,7 @@ def test_resolve_dependencies_subsets(
     environments: Mapping[str, EnvironmentConfig],
     snapshots: Mapping[str, ResolvedSnapshotConfig],
     subset: Collection[str],
-    expected: ResolvedDeliverables,
+    expected: Sequence[ResolvedDeliverable],
 ):
     actual = config.resolve_dependencies(deliverables, environments, snapshots, subset)
     assert actual == expected

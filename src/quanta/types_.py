@@ -117,9 +117,13 @@ class ResolvedDeliverable:
     This includes the 'executor' used to run the program (i.e. `python`/`Rscript`/`sas`),
     as well as the path to the program relative to the main repo root.
     """
-    snapshots: Collection[ResolvedSnapshotConfig]
     environment: EnvironmentConfig
-    depends: Collection["ResolvedDeliverable"]
+    snapshots: Collection[ResolvedSnapshotConfig] = field(
+        default_factory=tuple[ResolvedSnapshotConfig]
+    )
+    depends: Collection["ResolvedDeliverable"] = field(
+        default_factory=tuple["ResolvedDeliverable"]
+    )
 
     @classmethod
     def from_config(
