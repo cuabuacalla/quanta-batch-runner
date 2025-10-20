@@ -2,7 +2,7 @@ import hashlib
 import json
 import logging
 import os
-from collections.abc import Collection, Mapping, MutableMapping
+from collections.abc import Collection, Mapping, MutableMapping, Sequence
 from graphlib import TopologicalSorter
 from pathlib import Path
 
@@ -15,12 +15,9 @@ from .types_ import (
     Deliverable,
     DominoDataset,
     EnvironmentConfig,
-    InputDeliverable,
-    OutputDeliverable,
     ProgramConfig,
     ResolvedBatchConfig,
     ResolvedDeliverable,
-    ResolvedDeliverables,
     ResolvedSnapshotConfig,
     RuntimeConfig,
     SnapshotConfig,
@@ -142,7 +139,7 @@ def resolve_dependencies(
     environments: Mapping[str, EnvironmentConfig],
     snapshots: Mapping[str, ResolvedSnapshotConfig],
     subset: Collection[str] = (),
-) -> ResolvedDeliverables:
+) -> Sequence[ResolvedDeliverable]:
     program_configs = {
         suffix: ProgramConfig(environment=env, executor=EXECUTORS[suffix])
         for suffix, env in environments.items()
@@ -204,7 +201,7 @@ def resolve(
         name=found_output_dataset["name"], id=found_output_dataset["id"]
     )
 
-    inputs, outputs = resolve_dependencies(
+    resolved = resolve_dependencies(
         config.deliverables,
         resolved_envs,
         snapshots,
@@ -213,8 +210,7 @@ def resolve(
 
     return ResolvedBatchConfig(
         output_dataset=output_dataset,
-        inputs=inputs,
-        outputs=outputs,
+        deliverables=resolved,
         artifacts_commit=domino.get_initial_commit(),
         runtime_config=runtime,
     )

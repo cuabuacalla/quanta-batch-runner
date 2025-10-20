@@ -2,7 +2,6 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
-from typing import NamedTuple, TypeAlias
 
 from typing_extensions import override
 
@@ -103,46 +102,8 @@ class BatchConfig:
 
 
 @dataclass(frozen=True, kw_only=True)
-class InputDeliverable:
-    """
-    A specific variant of `Deliverable` that is an input.
-    Contains a snapshot but no program.
-    """
-
-    name: str
-    group: str
-    filename: Path
-    snapshot: ResolvedSnapshotConfig
-
-    @classmethod
-    def from_config(
-        cls, deliverable: Deliverable, snapshots: Mapping[str, ResolvedSnapshotConfig]
-    ) -> "InputDeliverable":
-        if not deliverable.snapshot:
-            raise ValueError("Input deliverable must have a source snapshot defined")
-        if deliverable.program:
-            raise ValueError("Input deliverable cannot have a program defined")
-        if deliverable.depends:
-            raise ValueError("Input deliverable cannot have dependencies")
-
-        return cls(
-            name=deliverable.name,
-            group=deliverable.group,
-            filename=deliverable.filename,
-            snapshot=snapshots[deliverable.snapshot],
-        )
-
-
-# Have to use `TypeAlias` explicitly here due to forward ref
-ResolvedDeliverable: TypeAlias = "InputDeliverable | OutputDeliverable"
-
-
-@dataclass(frozen=True, kw_only=True)
-class OutputDeliverable:
-    """
-    A specific variant of `Deliverable` that is an output/generated.
-    Contains a program and dependencies, but no snapshot.
-    """
+class ResolvedDeliverable:
+    """Similar to `Deliverable` except all values have been resolved against Domino and other Deliverables within the config"""
 
     __program_path = "main/pgm"
     "The relative path where programs to be run are found within the main git repository"
@@ -156,25 +117,20 @@ class OutputDeliverable:
     This includes the 'executor' used to run the program (i.e. `python`/`Rscript`/`sas`),
     as well as the path to the program relative to the main repo root.
     """
+    snapshots: Collection[ResolvedSnapshotConfig]
     environment: EnvironmentConfig
-    depends: Collection[ResolvedDeliverable]
+    depends: Collection["ResolvedDeliverable"]
 
     @classmethod
     def from_config(
         cls,
         deliverable: Deliverable,
-        registry: Mapping[str, ResolvedDeliverable],
-        program_configs: Mapping[str, ProgramConfig],
-    ) -> "OutputDeliverable":
-        if not deliverable.program:
-            raise ValueError("Output deliverable must have a program defined")
-        if not deliverable.depends:
-            raise ValueError("Output deliverable must have dependencies defined")
-        if deliverable.snapshot:
-            raise ValueError("Output deliverable cannot have a snapshot defined")
-
+        snapshots: Mapping[str, ResolvedSnapshotConfig],
+        registry: Mapping[str, "ResolvedDeliverable"],
+        programs: Mapping[str, ProgramConfig],
+    ) -> "ResolvedDeliverable":
         program_type = deliverable.program.suffix
-        program_config = program_configs[program_type]
+        program_config = programs[program_type]
 
         return cls(
             name=deliverable.name,
@@ -183,6 +139,7 @@ class OutputDeliverable:
             command=f"{program_config.executor} {cls.__program_path}/{deliverable.program}",
             depends=[registry[item] for item in deliverable.depends],
             environment=program_config.environment,
+            snapshots=[snapshots[name] for name in deliverable.snapshots],
         )
 
 
@@ -190,23 +147,7 @@ class OutputDeliverable:
 class ResolvedBatchConfig:
     """Similar to `BatchConfig` except all values have been resolved against Domino (such as dataset/snapshot names)"""
 
-    inputs: Collection[InputDeliverable]
-    outputs: Collection[OutputDeliverable]
+    deliverables: Sequence[ResolvedDeliverable]
     output_dataset: DominoDataset
     artifacts_commit: str
     runtime_config: RuntimeConfig
-
-
-class ResolvedDeliverables(NamedTuple):
-    inputs: Collection[InputDeliverable]
-    outputs: Sequence[OutputDeliverable]
-
-    @override
-    def __eq__(  # pyright: ignore [reportIncompatibleMethodOverride]
-        self, value: "ResolvedDeliverables"
-    ) -> bool:
-        """Custom comparison function since 1 part of the tuple is unordered, and the other is ordered"""
-        if not isinstance(value, self.__class__):
-            return NotImplemented
-        inputs_equal = set(self.inputs) == set(value.inputs)
-        return inputs_equal and self.outputs == value.outputs
