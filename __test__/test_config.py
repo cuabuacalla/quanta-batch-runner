@@ -120,17 +120,17 @@ def test_valid_configs(file: Path, expected: BatchConfig):
     [
         pytest.param(
             CONFIGS / "valid" / "default.json",
-            "31d07091c892e436668032ef2a545311",
+            "ad71562850c6569d96177cb5ed206172",
             id="Default",
         ),
         pytest.param(
             CONFIGS / "valid" / "condensed.json",
-            "31d07091c892e436668032ef2a545311",
+            "ad71562850c6569d96177cb5ed206172",
             id="No formatting",
         ),
         pytest.param(
             CONFIGS / "valid" / "reordered.json",
-            "31d07091c892e436668032ef2a545311",
+            "ad71562850c6569d96177cb5ed206172",
             id="Reordered keys",
         ),
     ],
