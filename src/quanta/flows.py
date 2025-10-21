@@ -175,7 +175,7 @@ def batch_job(
     log.debug("Input definitions: %s", input_defs)
 
     output_defs = {
-        deliverable.name: artifact.File(str(deliverable.filename)),
+        deliverable.filename.stem: artifact.File(str(deliverable.filename)),
         "log": artifact.File(str(log_file)),
     }
     log.debug("Output definitions: %s", output_defs)
@@ -188,7 +188,7 @@ def batch_job(
     )
     # For each dependency, get the node and the associated output and assign to the task input
     input_vals = {
-        item.name: registry[item_key(item)].outputs[item.name]
+        item.name: registry[item_key(item)].outputs[item.filename.stem]
         for item in deliverable.depends
     }
 
@@ -218,7 +218,7 @@ def create_workflow(
                 commit_id=config.artifacts_commit,
             )
         )
-        workflow.add_workflow_output(item.name, node.outputs[item.name])
+        workflow.add_workflow_output(item.name, node.outputs[item.filename.stem])
         workflow.add_workflow_output(f"{item.name}_log", node.outputs["log"])
         nodes[key] = node
 
