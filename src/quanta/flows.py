@@ -147,13 +147,12 @@ def batch_job(
     log.debug("Generating task object for %s@%s", deliverable.filename, level)
     # Generate commands to rename files under /workflow/inputs
     rename_cmds = [
-        f"mv /workflow/inputs/{item.name.lower()} /workflow/inputs/{item.filename}"
+        f"mv /workflow/inputs/{item.name} /workflow/inputs/{item.filename}"
         for item in deliverable.depends
     ]
     # Need to also rename the log file output since `<name>` is already taken for the generated deliverable file
-    rename_log = (
-        f"mv /workflow/outputs/{deliverable.name.lower()}.log /workflow/outputs/log"
-    )
+    log_file = deliverable.filename.with_suffix(".log")
+    rename_log = f"mv /workflow/outputs/{log_file} /workflow/outputs/log"
     full_cmd = f"{' && '.join(rename_cmds)} && {deliverable.command} && {rename_log}"
     branch = (
         f"{level}/{deliverable.name.lower()}"
@@ -169,13 +168,13 @@ def batch_job(
     log.debug("Rendered Domino job config: %s", config)
 
     input_defs: dict[str, FlyteFile[Any]] = {
-        item.name.lower(): filetype(item.filename) for item in deliverable.depends
+        item.name: filetype(item.filename) for item in deliverable.depends
     }
     log.debug("Input definitions: %s", input_defs)
 
     output_defs = {
-        deliverable.name.lower(): artifact.File(str(deliverable.filename)),
-        "log": artifact.File(f"{deliverable.name.lower()}.log"),
+        deliverable.name: artifact.File(str(deliverable.filename)),
+        "log": artifact.File(str(log_file)),
     }
     log.debug("Output definitions: %s", output_defs)
 
@@ -187,7 +186,7 @@ def batch_job(
     )
     # For each dependency, get the node and the associated output and assign to the task input
     input_vals = {
-        item.name.lower(): registry[item_key(item)].outputs[item.name.lower()]
+        item.name: registry[item_key(item)].outputs[item.name]
         for item in deliverable.depends
     }
 
@@ -217,8 +216,8 @@ def create_workflow(
                 commit_id=config.artifacts_commit,
             )
         )
-        workflow.add_workflow_output(item.name.lower(), node.outputs[item.name.lower()])
-        workflow.add_workflow_output(f"{item.name.lower()}_log", node.outputs["log"])
+        workflow.add_workflow_output(item.name, node.outputs[item.name])
+        workflow.add_workflow_output(f"{item.name}_log", node.outputs["log"])
         nodes[key] = node
 
     # Add final step to export artifacts
