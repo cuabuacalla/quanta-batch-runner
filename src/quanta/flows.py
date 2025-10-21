@@ -165,6 +165,7 @@ def batch_job(
         artifacts_commit=commit_id,
         environment=deliverable.environment,
         main_repo_git_ref=GitRef(Type="branches", Value=branch),
+        snapshots=deliverable.snapshots,
     )
     log.debug("Rendered Domino job config: %s", config)
 
