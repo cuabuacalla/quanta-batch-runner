@@ -153,7 +153,8 @@ def batch_job(
     # Need to also rename the log file output since `<name>` is already taken for the generated deliverable file
     log_file = deliverable.filename.with_suffix(".log")
     rename_log = f"mv /workflow/outputs/{log_file} /workflow/outputs/log"
-    full_cmd = f"{' && '.join(rename_cmds)} && {deliverable.command} && {rename_log}"
+    all_cmds = rename_cmds + [deliverable.command, rename_log]
+    full_cmd = " && ".join(all_cmds)
     branch = (
         f"{level}/{deliverable.name.lower()}"
         if level == ProgramLevel.STAGE
