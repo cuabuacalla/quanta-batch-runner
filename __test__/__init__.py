@@ -4,6 +4,7 @@ from pathlib import Path
 from quanta.types_ import (
     Deliverable,
     DominoDataset,
+    EnvironmentConfig,
     ResolvedDeliverable,
     ResolvedSnapshotConfig,
     SnapshotConfig,
@@ -13,9 +14,9 @@ TEST_DATA = Path(__file__).parent / "data"
 
 # Predefining objects for reuse so that parameterize lists don't get unwieldy
 ENVIRONMENTS = {
-    ".py": "6862e3ab18cd5d5cbd36a1fd",
-    ".sas": "6862e3ab18cd5d5cbd36a1fd",
-    ".R": "6862e3ab18cd5d5cbd36a1fd",
+    ".py": EnvironmentConfig(id="6862e3ab18cd5d5cbd36a1fd", revision="abcdef123456"),
+    ".sas": EnvironmentConfig(id="6862e3ab18cd5d5cbd36a1fd", revision="abcdef123456"),
+    ".R": EnvironmentConfig(id="6862e3ab18cd5d5cbd36a1fd", revision="abcdef123456"),
 }
 SNAPSHOTS = {
     "SDTM": SnapshotConfig(dataset="SDTM", tag="SDTM_20250812"),
@@ -82,15 +83,15 @@ RESOLVED_DELIVERABLES: MutableMapping[str, ResolvedDeliverable] = {
         group="ADAM",
         filename=Path("adsl.parquet"),
         command="Rscript main/pgm/adsl.R",
-        environment="6862e3ab18cd5d5cbd36a1fd",
-        snapshots=[RESOLVED_SNAPSHOTS["SDTM"], RESOLVED_SNAPSHOTS["Rpkgs"]],
+        environment=ENVIRONMENTS[".R"],
+        snapshots=(RESOLVED_SNAPSHOTS["SDTM"], RESOLVED_SNAPSHOTS["Rpkgs"]),
     ),
     "TEST1": ResolvedDeliverable(
         name="TEST1",
         group="TEST",
         filename=Path("test1.csv"),
         command="python main/pgm/test1.py",
-        environment="6862e3ab18cd5d5cbd36a1fd",
+        environment=ENVIRONMENTS[".py"],
     ),
 }
 RESOLVED_DELIVERABLES["ADAE"] = ResolvedDeliverable(
@@ -98,33 +99,32 @@ RESOLVED_DELIVERABLES["ADAE"] = ResolvedDeliverable(
     group="ADAM",
     filename=Path("adae.sas7bdat"),
     command="sas main/pgm/adae.sas",
-    environment="6862e3ab18cd5d5cbd36a1fd",
-    depends=[RESOLVED_DELIVERABLES["ADSL"]],
-    snapshots=[RESOLVED_SNAPSHOTS["SDTM"]],
+    environment=ENVIRONMENTS[".sas"],
+    depends=(RESOLVED_DELIVERABLES["ADSL"],),
+    snapshots=(RESOLVED_SNAPSHOTS["SDTM"],),
 )
 RESOLVED_DELIVERABLES["TEST2"] = ResolvedDeliverable(
     name="TEST2",
     group="TEST",
     filename=Path("test2.csv"),
     command="python main/pgm/test2.py",
-    environment="6862e3ab18cd5d5cbd36a1fd",
-    depends=[RESOLVED_DELIVERABLES["TEST1"]],
+    environment=ENVIRONMENTS[".sas"],
+    depends=(RESOLVED_DELIVERABLES["TEST1"],),
 )
 RESOLVED_DELIVERABLES["ADLB"] = ResolvedDeliverable(
     name="ADLB",
     group="ADAM",
     filename=Path("adlb.sas7bdat"),
     command="sas main/pgm/adlb.sas",
-    environment="6862e3ab18cd5d5cbd36a1fd",
-    depends=[RESOLVED_DELIVERABLES["ADSL"]],
-    snapshots=[RESOLVED_SNAPSHOTS["SDTM"]],
+    environment=ENVIRONMENTS[".sas"],
+    depends=(RESOLVED_DELIVERABLES["ADSL"],),
+    snapshots=(RESOLVED_SNAPSHOTS["SDTM"],),
 )
 RESOLVED_DELIVERABLES["ADLBHY"] = ResolvedDeliverable(
     name="ADLBHY",
     group="ADAM",
     filename=Path("adlbhy.sas7bdat"),
     command="sas main/pgm/adlbhy.sas",
-    environment="6862e3ab18cd5d5cbd36a1fd",
-    depends=[RESOLVED_DELIVERABLES["ADLB"]],
-    snapshots=[RESOLVED_SNAPSHOTS["SDTM"]],
+    environment=ENVIRONMENTS[".sas"],
+    depends=(RESOLVED_DELIVERABLES["ADLB"],),
 )

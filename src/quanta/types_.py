@@ -141,9 +141,9 @@ class ResolvedDeliverable:
             group=deliverable.group,
             filename=deliverable.filename,
             command=f"{program_config.executor} {cls.__program_path}/{deliverable.program}",
-            depends=[registry[item] for item in deliverable.depends],
+            depends=tuple(registry[item] for item in deliverable.depends),
             environment=program_config.environment,
-            snapshots=[snapshots[name] for name in deliverable.snapshots],
+            snapshots=tuple(snapshots[name] for name in deliverable.snapshots),
         )
 
 

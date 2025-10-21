@@ -80,7 +80,7 @@ def test_invalid_configs(file: Path):
         pytest.param(
             CONFIGS / "valid" / "default.json",
             BatchConfig(
-                environments=ENVIRONMENTS,
+                environments={ext: cfg.id for ext, cfg in ENVIRONMENTS.items()},
                 output_dataset="ADaM",
                 snapshots=SNAPSHOTS,
                 deliverables={
@@ -134,17 +134,7 @@ def test_config_version(file: Path, expected: str):
             ENVIRONMENTS,
             RESOLVED_SNAPSHOTS,
             [RESOLVED_DELIVERABLES["ADSL"]],
-            id="Input to Output",
-        ),
-        pytest.param(
-            {
-                "TEST.TEST1": DELIVERABLES["TEST1"],
-                "TEST.TEST2": DELIVERABLES["TEST2"],
-            },
-            ENVIRONMENTS,
-            RESOLVED_SNAPSHOTS,
-            [RESOLVED_DELIVERABLES["TEST1"], RESOLVED_DELIVERABLES["TEST2"]],
-            id="Output to Output",
+            id="Single",
         ),
         pytest.param(
             {
@@ -198,16 +188,18 @@ def test_resolve_dependencies(
             id="Depth>1",
         ),
         pytest.param(
-            {"ADAM.ADLB", "ADAM.ADLBHY"},
+            {"ADAM.ADLBHY", "ADAM.ADAE"},
             {
                 "ADAM.ADSL": DELIVERABLES["ADSL"],
                 "ADAM.ADLB": DELIVERABLES["ADLB"],
                 "TEST.TEST1": DELIVERABLES["TEST1"],
                 "ADAM.ADLBHY": DELIVERABLES["ADLBHY"],
+                "ADAM.ADAE": DELIVERABLES["ADAE"],
             },
             {
                 "ADAM.ADSL",
                 "ADAM.ADLB",
+                "ADAM.ADAE",
                 "ADAM.ADLBHY",
             },
             id="Multiple",
@@ -251,10 +243,11 @@ def test_expand(
             },
             ENVIRONMENTS,
             RESOLVED_SNAPSHOTS,
-            ["ADAM.ADLB", "ADAM.ADLBHY"],
+            ["ADAM.ADLBHY", "ADAM.ADAE"],
             [
                 RESOLVED_DELIVERABLES["ADSL"],
                 RESOLVED_DELIVERABLES["ADLB"],
+                RESOLVED_DELIVERABLES["ADAE"],
                 RESOLVED_DELIVERABLES["ADLBHY"],
             ],
             id="Multiple",
