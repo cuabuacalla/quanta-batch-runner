@@ -57,7 +57,7 @@ DELIVERABLES = {
         name="TEST1",
         filename=Path("test1.csv"),
         program=Path("test1.py"),
-        depends=("SDTM.DM",),
+        depends=("ADAM.ADSL",),
     ),
     "TEST2": Deliverable(
         group="TEST",

@@ -172,28 +172,29 @@ def test_resolve_dependencies(
     ["items", "registry", "expected"],
     [
         pytest.param(
-            {"SDTM.DM"},
-            {},
-            {"SDTM.DM"},
+            {"ADAM.ADSL"},
+            {"ADAM.ADSL": DELIVERABLES["ADSL"]},
+            {"ADAM.ADSL"},
             id="Base case",
         ),
         pytest.param(
-            {"ADAM.ADSL"},
+            {"ADAM.ADAE"},
             {
                 "ADAM.ADSL": DELIVERABLES["ADSL"],
                 "TEST.TEST1": DELIVERABLES["TEST1"],
+                "ADAM.ADAE": DELIVERABLES["ADAE"],
             },
-            {"ADAM.ADSL"},
+            {"ADAM.ADSL", "ADAM.ADAE"},
             id="Depth=1",
         ),
         pytest.param(
-            {"TEST.TEST2"},
+            {"ADAM.ADLBHY"},
             {
+                "ADAM.ADLBHY": DELIVERABLES["ADLBHY"],
+                "ADAM.ADLB": DELIVERABLES["ADLB"],
                 "ADAM.ADSL": DELIVERABLES["ADSL"],
-                "TEST.TEST1": DELIVERABLES["TEST1"],
-                "TEST.TEST2": DELIVERABLES["TEST2"],
             },
-            {"TEST.TEST1", "TEST.TEST2"},
+            {"ADAM.ADSL", "ADAM.ADLB", "ADAM.ADLBHY"},
             id="Depth>1",
         ),
         pytest.param(
