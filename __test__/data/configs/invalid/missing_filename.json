@@ -10,17 +10,9 @@
     },
     "output_dataset": "ADaM",
     "deliverables": {
-        "SDTM": {
-            "DM": {
-                "snapshot": "SDTM"
-            }
-        },
         "ADAM": {
             "ADSL": {
-                "program": "adsl.sas",
-                "depends": [
-                    "SDTM.DM"
-                ]
+                "program": "adsl.sas"
             }
         }
     }

@@ -34,15 +34,12 @@ LogLevel = Literal["INFO", "DEBUG"]
 EXAMPLES = r"""
 EXAMPLES:
 
-Execute a full staging run:
+Execute a full run:
     batch
 
-Execute a subset of deliverables in staging:
+Execute a subset of deliverables:
     batch --subset ADAM.ADLB ADAM.ADLBHY
     batch --subset ADAM.ADLB,ADAM.ADLBHY
-
-Execute a production run:
-    batch --level prod
 
 Execute a run using a different config file:
     batch --config /path/to/config.json
@@ -62,7 +59,7 @@ class CustomFormatter(
 class Args:
     log_level: LogLevel
     config: Path
-    level: ProgramLevel
+    level: ProgramLevel = ProgramLevel.PROD
     subset: Collection[str] = field(default_factory=tuple[str])
     "Can be either a list of 1 CSV string, or a regular multiple-item list"
 
@@ -92,13 +89,6 @@ def arguments(source: Sequence[str] | None = None) -> Args:
         type=Path,
         default=Path("/mnt/code/batch.json"),
         help="Path to the configuration file to use for the batch run",
-    )
-    parser.add_argument(
-        "--level",
-        type=ProgramLevel,
-        choices=ProgramLevel,
-        default=ProgramLevel.STAGE,
-        help="The execution level of the batch run",
     )
     args = parser.parse_args(source)
     return Args(**vars(args))

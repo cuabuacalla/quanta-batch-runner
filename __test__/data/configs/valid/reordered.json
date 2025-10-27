@@ -1,9 +1,13 @@
 {
     "output_dataset": "ADaM",
     "snapshots": {
+        "Rpkgs": {
+            "dataset": "Rpackages",
+            "tag": "RELEASE_20251020"
+        },
         "SDTM": {
             "dataset": "SDTM",
-            "tag": "20250812"
+            "tag": "SDTM_20250812"
         }
     },
     "environments": {
@@ -21,41 +25,32 @@
                 ]
             },
             "ADSL": {
-                "filename": "adsl.sas7bdat",
-                "program": "adsl.sas",
-                "depends": [
-                    "SDTM.DM"
+                "filename": "adsl.parquet",
+                "program": "adsl.R",
+                "snapshots": [
+                    "SDTM",
+                    "Rpkgs"
                 ]
             },
             "ADLB": {
                 "filename": "adlb.sas7bdat",
                 "program": "adlb.sas",
                 "depends": [
-                    "ADAM.ADSL",
-                    "SDTM.LB"
+                    "ADAM.ADSL"
+                ],
+                "snapshots": [
+                    "SDTM"
                 ]
             },
             "ADAE": {
                 "filename": "adae.sas7bdat",
                 "program": "adae.sas",
                 "depends": [
-                    "ADAM.ADSL",
-                    "SDTM.AE"
+                    "ADAM.ADSL"
+                ],
+                "snapshots": [
+                    "SDTM"
                 ]
-            }
-        },
-        "SDTM": {
-            "LB": {
-                "filename": "lb.xpt",
-                "snapshot": "SDTM"
-            },
-            "DM": {
-                "filename": "dm.xpt",
-                "snapshot": "SDTM"
-            },
-            "AE": {
-                "filename": "ae.xpt",
-                "snapshot": "SDTM"
             }
         }
     }

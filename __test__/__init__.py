@@ -4,8 +4,7 @@ from pathlib import Path
 from quanta.types_ import (
     Deliverable,
     DominoDataset,
-    InputDeliverable,
-    OutputDeliverable,
+    EnvironmentConfig,
     ResolvedDeliverable,
     ResolvedSnapshotConfig,
     SnapshotConfig,
@@ -15,50 +14,37 @@ TEST_DATA = Path(__file__).parent / "data"
 
 # Predefining objects for reuse so that parameterize lists don't get unwieldy
 ENVIRONMENTS = {
-    ".py": "6862e3ab18cd5d5cbd36a1fd",
-    ".sas": "6862e3ab18cd5d5cbd36a1fd",
-    ".R": "6862e3ab18cd5d5cbd36a1fd",
+    ".py": EnvironmentConfig(id="6862e3ab18cd5d5cbd36a1fd", revision="abcdef123456"),
+    ".sas": EnvironmentConfig(id="6862e3ab18cd5d5cbd36a1fd", revision="abcdef123456"),
+    ".R": EnvironmentConfig(id="6862e3ab18cd5d5cbd36a1fd", revision="abcdef123456"),
 }
-SNAPSHOTS = {"SDTM": SnapshotConfig(dataset="SDTM", tag="20250812")}
+SNAPSHOTS = {
+    "SDTM": SnapshotConfig(dataset="SDTM", tag="SDTM_20250812"),
+    "Rpkgs": SnapshotConfig(dataset="Rpackages", tag="RELEASE_20251020"),
+}
 DELIVERABLES = {
-    "DM": Deliverable(
-        group="SDTM",
-        name="DM",
-        filename=Path("dm.xpt"),
-        snapshot="SDTM",
-    ),
-    "AE": Deliverable(
-        group="SDTM",
-        name="AE",
-        filename=Path("ae.xpt"),
-        snapshot="SDTM",
-    ),
-    "LB": Deliverable(
-        group="SDTM",
-        name="LB",
-        filename=Path("lb.xpt"),
-        snapshot="SDTM",
-    ),
     "ADSL": Deliverable(
         group="ADAM",
         name="ADSL",
-        filename=Path("adsl.sas7bdat"),
-        program=Path("adsl.sas"),
-        depends=("SDTM.DM",),
+        filename=Path("adsl.parquet"),
+        program=Path("adsl.R"),
+        snapshots=("SDTM", "Rpkgs"),
     ),
     "ADAE": Deliverable(
         group="ADAM",
         name="ADAE",
         filename=Path("adae.sas7bdat"),
         program=Path("adae.sas"),
-        depends=("ADAM.ADSL", "SDTM.AE"),
+        depends=("ADAM.ADSL",),
+        snapshots=("SDTM",),
     ),
     "ADLB": Deliverable(
         group="ADAM",
         name="ADLB",
         filename=Path("adlb.sas7bdat"),
         program=Path("adlb.sas"),
-        depends=("ADAM.ADSL", "SDTM.LB"),
+        depends=("ADAM.ADSL",),
+        snapshots=("SDTM",),
     ),
     "ADLBHY": Deliverable(
         group="ADAM",
@@ -72,7 +58,7 @@ DELIVERABLES = {
         name="TEST1",
         filename=Path("test1.csv"),
         program=Path("test1.py"),
-        depends=("SDTM.DM",),
+        depends=("ADAM.ADSL",),
     ),
     "TEST2": Deliverable(
         group="TEST",
@@ -86,73 +72,59 @@ DELIVERABLES = {
 RESOLVED_SNAPSHOTS = {
     "SDTM": ResolvedSnapshotConfig(
         dataset=DominoDataset(name="SDTM", id="abcdef123456"), version=1
-    )
+    ),
+    "Rpkgs": ResolvedSnapshotConfig(
+        dataset=DominoDataset(name="Rpackages", id="123456abcdef"), version=1
+    ),
 }
 RESOLVED_DELIVERABLES: MutableMapping[str, ResolvedDeliverable] = {
-    "DM": InputDeliverable(
-        name="DM",
-        group="SDTM",
-        filename=Path("dm.xpt"),
-        snapshot=RESOLVED_SNAPSHOTS["SDTM"],
+    "ADSL": ResolvedDeliverable(
+        name="ADSL",
+        group="ADAM",
+        filename=Path("adsl.parquet"),
+        command="Rscript main/pgm/adsl.R",
+        environment=ENVIRONMENTS[".R"],
+        snapshots=(RESOLVED_SNAPSHOTS["SDTM"], RESOLVED_SNAPSHOTS["Rpkgs"]),
     ),
-    "AE": InputDeliverable(
-        name="AE",
-        group="SDTM",
-        filename=Path("ae.xpt"),
-        snapshot=RESOLVED_SNAPSHOTS["SDTM"],
-    ),
-    "LB": InputDeliverable(
-        name="LB",
-        group="SDTM",
-        filename=Path("lb.xpt"),
-        snapshot=RESOLVED_SNAPSHOTS["SDTM"],
+    "TEST1": ResolvedDeliverable(
+        name="TEST1",
+        group="TEST",
+        filename=Path("test1.csv"),
+        command="python main/pgm/test1.py",
+        environment=ENVIRONMENTS[".py"],
     ),
 }
-RESOLVED_DELIVERABLES["ADSL"] = OutputDeliverable(
-    name="ADSL",
-    group="ADAM",
-    filename=Path("adsl.sas7bdat"),
-    command="sas main/pgm/adsl.sas",
-    environment="6862e3ab18cd5d5cbd36a1fd",
-    depends=[RESOLVED_DELIVERABLES["DM"]],
-)
-RESOLVED_DELIVERABLES["ADAE"] = OutputDeliverable(
+RESOLVED_DELIVERABLES["ADAE"] = ResolvedDeliverable(
     name="ADAE",
     group="ADAM",
     filename=Path("adae.sas7bdat"),
     command="sas main/pgm/adae.sas",
-    environment="6862e3ab18cd5d5cbd36a1fd",
-    depends=[RESOLVED_DELIVERABLES["ADSL"], RESOLVED_DELIVERABLES["AE"]],
+    environment=ENVIRONMENTS[".sas"],
+    depends=(RESOLVED_DELIVERABLES["ADSL"],),
+    snapshots=(RESOLVED_SNAPSHOTS["SDTM"],),
 )
-RESOLVED_DELIVERABLES["TEST1"] = OutputDeliverable(
-    name="TEST1",
-    group="TEST",
-    filename=Path("test1.csv"),
-    command="python main/pgm/test1.py",
-    environment="6862e3ab18cd5d5cbd36a1fd",
-    depends=[RESOLVED_DELIVERABLES["DM"]],
-)
-RESOLVED_DELIVERABLES["TEST2"] = OutputDeliverable(
+RESOLVED_DELIVERABLES["TEST2"] = ResolvedDeliverable(
     name="TEST2",
     group="TEST",
     filename=Path("test2.csv"),
     command="python main/pgm/test2.py",
-    environment="6862e3ab18cd5d5cbd36a1fd",
-    depends=[RESOLVED_DELIVERABLES["TEST1"]],
+    environment=ENVIRONMENTS[".sas"],
+    depends=(RESOLVED_DELIVERABLES["TEST1"],),
 )
-RESOLVED_DELIVERABLES["ADLB"] = OutputDeliverable(
+RESOLVED_DELIVERABLES["ADLB"] = ResolvedDeliverable(
     name="ADLB",
     group="ADAM",
     filename=Path("adlb.sas7bdat"),
     command="sas main/pgm/adlb.sas",
-    environment="6862e3ab18cd5d5cbd36a1fd",
-    depends=[RESOLVED_DELIVERABLES["ADSL"], RESOLVED_DELIVERABLES["LB"]],
+    environment=ENVIRONMENTS[".sas"],
+    depends=(RESOLVED_DELIVERABLES["ADSL"],),
+    snapshots=(RESOLVED_SNAPSHOTS["SDTM"],),
 )
-RESOLVED_DELIVERABLES["ADLBHY"] = OutputDeliverable(
+RESOLVED_DELIVERABLES["ADLBHY"] = ResolvedDeliverable(
     name="ADLBHY",
     group="ADAM",
     filename=Path("adlbhy.sas7bdat"),
     command="sas main/pgm/adlbhy.sas",
-    environment="6862e3ab18cd5d5cbd36a1fd",
-    depends=[RESOLVED_DELIVERABLES["ADLB"]],
+    environment=ENVIRONMENTS[".sas"],
+    depends=(RESOLVED_DELIVERABLES["ADLB"],),
 )
