@@ -25,7 +25,7 @@ from .types_ import (
 )
 from .util import item_key, rethrow
 
-EXECUTORS = {".py": "python", ".R": "Rscript", ".sas": "sas"}
+EXECUTORS = {".py": "python", ".R": "runR", ".sas": "runSAS"}
 "Mapping of file types to the interpreter/executor for running them"
 
 log = logging.getLogger(__name__)
