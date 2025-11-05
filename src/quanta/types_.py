@@ -114,7 +114,7 @@ class ResolvedDeliverable:
     command: str
     """
     Command line for executing the program.
-    This includes the 'executor' used to run the program (i.e. `python`/`Rscript`/`sas`),
+    This includes the 'executor' used to run the program (i.e. `python`/`runR`/`runSAS`),
     as well as the path to the program relative to the main repo root.
     """
     environment: EnvironmentConfig
