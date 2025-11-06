@@ -15,7 +15,7 @@ from quanta.types_ import ProgramLevel
             Args(
                 log_level="INFO",
                 config=Path("/mnt/code/batch.json"),
-                level=ProgramLevel.STAGE,
+                level=ProgramLevel.PROD,
             ),
             id="None",
         ),
@@ -24,7 +24,7 @@ from quanta.types_ import ProgramLevel
             Args(
                 log_level="INFO",
                 config=Path("/mnt/code/batch.json"),
-                level=ProgramLevel.STAGE,
+                level=ProgramLevel.PROD,
                 subset=["ADAM.ADAE"],
             ),
             id="Single",
@@ -34,7 +34,7 @@ from quanta.types_ import ProgramLevel
             Args(
                 log_level="INFO",
                 config=Path("/mnt/code/batch.json"),
-                level=ProgramLevel.STAGE,
+                level=ProgramLevel.PROD,
                 subset=["ADAM.ADLB", "ADAM.ADLBHY"],
             ),
             id="Multiple",
@@ -44,7 +44,7 @@ from quanta.types_ import ProgramLevel
             Args(
                 log_level="INFO",
                 config=Path("/mnt/code/batch.json"),
-                level=ProgramLevel.STAGE,
+                level=ProgramLevel.PROD,
                 subset=["ADAM.ADLB,ADAM.ADLBHY"],
             ),
             id="Multiple CSV",
@@ -60,27 +60,21 @@ def test_subset_arg(arglist: Sequence[str], expected: Args):
     ["level", "subset", "expected"],
     [
         pytest.param(
-            ProgramLevel.STAGE,
-            [],
-            "stage:full",
-            id="Full staging run",
-        ),
-        pytest.param(
             ProgramLevel.PROD,
             [],
             "prod:full",
             id="Full prod run",
         ),
         pytest.param(
-            ProgramLevel.STAGE,
+            ProgramLevel.PROD,
             ["ADAM.ADLB", "ADAM.ADAE"],
-            "stage:[ADAM.ADAE_ADAM.ADLB]",
-            id="Subset staging run",
+            "prod:[ADAM.ADAE_ADAM.ADLB]",
+            id="Subset space-delimited",
         ),
         pytest.param(
-            ProgramLevel.STAGE,
+            ProgramLevel.PROD,
             ["ADAM.ADLB,ADAM.ADAE"],
-            "stage:[ADAM.ADAE_ADAM.ADLB]",
+            "prod:[ADAM.ADAE_ADAM.ADLB]",
             id="Subset CSV",
             marks=[
                 pytest.mark.xfail(
@@ -88,7 +82,6 @@ def test_subset_arg(arglist: Sequence[str], expected: Args):
                 )
             ],
         ),
-        # Doesn't make sense to have a subset prod run
     ],
 )
 def test_name(level: ProgramLevel, subset: Collection[str], expected: str):
