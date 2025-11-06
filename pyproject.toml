@@ -1,6 +1,6 @@
 [project]
 name = "quanta-batch-runner"
-version = "0.1.0"
+version = "1.0.0.3"
 description = "Quanta Batch Runner"
 authors = [
     { name = "Paul Hutchings", email = "paul.hutchings_ext@novartis.com" },
