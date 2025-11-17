@@ -28,11 +28,11 @@ from flytekitplugins.domino.task import (
 
 from .types_ import (
     EnvironmentConfig,
-    InputDeliverable,
-    OutputDeliverable,
     ProgramLevel,
     ResolvedBatchConfig,
+    ResolvedDeliverable,
     ResolvedSnapshotConfig,
+    RuntimeConfig,
 )
 from .util import filetype, item_key
 
@@ -45,6 +45,7 @@ def job_config(
     command: str,
     artifacts_commit: str,
     environment: EnvironmentConfig | None = None,
+    hardware_tier: str | None = None,
     main_repo_git_ref: GitRef | None = None,
     snapshots: Collection[ResolvedSnapshotConfig] = (),
 ) -> DominoJobConfig:
@@ -70,6 +71,7 @@ def job_config(
         if environment
         else config.EnvironmentRevisionSpec
     )
+    config.HardwareTierId = hardware_tier or config.HardwareTierId
     config.MainRepoGitRef = main_repo_git_ref or config.MainRepoGitRef
     # Always override snapshots field since the default is to mount *every* dataset
     config.DatasetSnapshots = [
@@ -83,7 +85,9 @@ def job_config(
 
 
 def export_job(
-    artifacts_commit: str, exports: Collection[ExportArtifactToDatasetsSpec]
+    artifacts_commit: str,
+    runtime: RuntimeConfig,
+    exports: Collection[ExportArtifactToDatasetsSpec],
 ) -> Mapping[str, Any]:
     """
     Have to roll our own export job creation since the helper from Domino stupidly only works with the workflow decorator
@@ -99,6 +103,8 @@ def export_job(
     config = job_config(
         command="bash /workflow/inputs/script",
         artifacts_commit=artifacts_commit,
+        environment=runtime.environment,
+        hardware_tier=runtime.hardware_tier,
     )
     typed_kwargs = ExportArtifactArguments(
         spec_list=exports,  # pyright: ignore [reportArgumentType]
@@ -129,43 +135,9 @@ def export_job(
     return kwargs
 
 
-def copy_job(
-    level: ProgramLevel, deliverable: InputDeliverable, commit_id: str
-) -> Mapping[str, Any]:
-    """Simple job that just copies files from a Domino dataset snapshot into the Flyte storage so they can be consumed by downstream tasks"""
-    log.debug("Generating task object to ingest %s", deliverable.filename)
-    # TODO: Handle the dataset path (local or imported) earlier in the process
-    # Assume imported dataset for inputs since they likely come from upstream Domino projects
-    dataset_path = Path("/mnt/imported/data", deliverable.snapshot.dataset.name)
-    if not dataset_path.exists():
-        # If imported dataset doesn't exist then it's a project dataset
-        dataset_path = Path("/mnt/data", deliverable.snapshot.dataset.name)
-    file = dataset_path / level.value / "main" / "data" / deliverable.filename
-    task_name = f"Copy {file.stem}"  # Have to leave out extension otherwise it messes up the display
-    full_path = file.resolve().as_posix()
-
-    config = job_config(
-        # Inlining the file path as using $(cat /workflow/inputs/file_path) doesn't work in Domino
-        command=f"cp {full_path} /workflow/outputs/",
-        artifacts_commit=commit_id,
-        snapshots=[deliverable.snapshot],
-    )
-    log.debug("Rendered Domino job config: %s", config)
-    job = DominoJobTask(
-        name=task_name,
-        domino_job_config=config,
-        inputs={
-            "file_path": str
-        },  # Declaring the path as an input despite inlining for easier auditing
-        outputs={file.stem: filetype(file)},  # pyright: ignore[reportArgumentType]
-    )
-    # Return the task object itself plus any input kwargs to be passed to `Workflow.add_entity`
-    return {"entity": job, "file_path": full_path}
-
-
 def batch_job(
     level: ProgramLevel,
-    deliverable: OutputDeliverable,
+    deliverable: ResolvedDeliverable,
     artifact: Artifact,
     registry: Mapping[str, Node],
     commit_id: str,
@@ -175,14 +147,14 @@ def batch_job(
     log.debug("Generating task object for %s@%s", deliverable.filename, level)
     # Generate commands to rename files under /workflow/inputs
     rename_cmds = [
-        f"mv /workflow/inputs/{item.name.lower()} /workflow/inputs/{item.filename}"
+        f"mv /workflow/inputs/{item.name} /workflow/inputs/{item.filename}"
         for item in deliverable.depends
     ]
     # Need to also rename the log file output since `<name>` is already taken for the generated deliverable file
-    rename_log = (
-        f"mv /workflow/outputs/{deliverable.name.lower()}.log /workflow/outputs/log"
-    )
-    full_cmd = f"{' && '.join(rename_cmds)} && {deliverable.command} && {rename_log}"
+    log_file = deliverable.filename.with_suffix(".log")
+    rename_log = f"mv /workflow/outputs/{log_file} /workflow/outputs/log"
+    all_cmds = rename_cmds + [deliverable.command, rename_log]
+    full_cmd = " && ".join(all_cmds)
     branch = (
         f"{level}/{deliverable.name.lower()}"
         if level == ProgramLevel.STAGE
@@ -193,17 +165,18 @@ def batch_job(
         artifacts_commit=commit_id,
         environment=deliverable.environment,
         main_repo_git_ref=GitRef(Type="branches", Value=branch),
+        snapshots=deliverable.snapshots,
     )
     log.debug("Rendered Domino job config: %s", config)
 
     input_defs: dict[str, FlyteFile[Any]] = {
-        item.name.lower(): filetype(item.filename) for item in deliverable.depends
+        item.name: filetype(item.filename) for item in deliverable.depends
     }
     log.debug("Input definitions: %s", input_defs)
 
     output_defs = {
-        deliverable.name.lower(): artifact.File(str(deliverable.filename)),
-        "log": artifact.File(f"{deliverable.name.lower()}.log"),
+        deliverable.filename.stem: artifact.File(str(deliverable.filename)),
+        "log": artifact.File(str(log_file)),
     }
     log.debug("Output definitions: %s", output_defs)
 
@@ -215,7 +188,7 @@ def batch_job(
     )
     # For each dependency, get the node and the associated output and assign to the task input
     input_vals = {
-        item.name.lower(): registry[item_key(item)].outputs[item.name.lower()]
+        item.name: registry[item_key(item)].outputs[item.filename.stem]
         for item in deliverable.depends
     }
 
@@ -233,14 +206,8 @@ def create_workflow(
     nodes = {}
     results = Artifact(f"{name} results", type=DATA)
 
-    log.debug("Generating copy tasks")
-    for item in config.inputs:
-        key = item_key(item)
-        node = workflow.add_entity(**copy_job(level, item, config.artifacts_commit))
-        nodes[key] = node
-
     log.debug("Generating batch tasks")
-    for item in config.outputs:
+    for item in config.deliverables:
         key = item_key(item)
         node = workflow.add_entity(
             **batch_job(
@@ -251,14 +218,15 @@ def create_workflow(
                 commit_id=config.artifacts_commit,
             )
         )
-        workflow.add_workflow_output(item.name.lower(), node.outputs[item.name.lower()])
-        workflow.add_workflow_output(f"{item.name.lower()}_log", node.outputs["log"])
+        workflow.add_workflow_output(item.name, node.outputs[item.filename.stem])
+        workflow.add_workflow_output(f"{item.name}_log", node.outputs["log"])
         nodes[key] = node
 
     # Add final step to export artifacts
     workflow.add_entity(
         **export_job(
             config.artifacts_commit,
+            runtime=config.runtime_config,
             exports=[ExportArtifactToDatasetsSpec(results, config.output_dataset.id)],
         )
     )

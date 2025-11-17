@@ -14,7 +14,9 @@
             "TEST": {
                 "filename": "test.sas7bdat",
                 "program": "test.foo",
-                "snapshot": "TEST"
+                "snapshots": [
+                    "TEST"
+                ]
             }
         }
     }

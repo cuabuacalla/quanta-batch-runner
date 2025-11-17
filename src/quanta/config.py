@@ -1,7 +1,9 @@
 import hashlib
 import json
 import logging
-from collections.abc import Collection, Mapping, MutableMapping
+import os
+from collections import OrderedDict
+from collections.abc import Collection, Mapping, MutableMapping, Sequence
 from graphlib import TopologicalSorter
 from pathlib import Path
 
@@ -12,22 +14,18 @@ from .types_ import (
     BatchConfig,
     ConfigError,
     Deliverable,
-    DependencyNotFoundError,
     DominoDataset,
     EnvironmentConfig,
-    InputDeliverable,
-    MissingEnvironmentError,
-    OutputDeliverable,
     ProgramConfig,
     ResolvedBatchConfig,
     ResolvedDeliverable,
-    ResolvedDeliverables,
     ResolvedSnapshotConfig,
+    RuntimeConfig,
     SnapshotConfig,
 )
 from .util import item_key, rethrow
 
-EXECUTORS = {".py": "python", ".R": "Rscript", ".sas": "sas"}
+EXECUTORS = {".py": "python", ".R": "runR", ".sas": "runSAS"}
 "Mapping of file types to the interpreter/executor for running them"
 
 log = logging.getLogger(__name__)
@@ -70,7 +68,7 @@ def validate(config: BatchConfig):
         if item.program:
             program_type = Path(item.program).suffix
             if program_type not in config.environments:
-                raise MissingEnvironmentError(
+                raise ConfigError(
                     f"No environment configured for {program_type}",
                 )
             if program_type not in EXECUTORS:
@@ -81,9 +79,7 @@ def validate(config: BatchConfig):
         if item.depends:
             for dependency in item.depends:
                 if dependency not in config.deliverables:
-                    raise DependencyNotFoundError(
-                        f"Could not resolve dependency {dependency}"
-                    )
+                    raise ConfigError(f"Could not resolve dependency {dependency}")
 
     log.info("Batch run config is valid")
 
@@ -109,22 +105,24 @@ def load(config_path: Path) -> BatchConfig:
         name: SnapshotConfig(**spec) for name, spec in data["snapshots"].items()
     }
 
+    required_keys = ["filename", "program"]
     items = {}
     for group_name, group in data["deliverables"].items():
         for deliverable_name, spec in group.items():
-            if "filename" not in spec:
+            missing = required_keys - spec.keys()
+            if missing:
                 raise ConfigError(
-                    f"Missing filename for deliverable: {group_name}.{deliverable_name}"
+                    f"Deliverable [{group_name}.{deliverable_name}] missing required configration keys: {missing}"
                 )
             filename = Path(spec["filename"])
-            program = Path(spec["program"]) if "program" in spec else None
+            program = Path(spec["program"])
             deliverable = Deliverable(
                 group=group_name,
                 name=deliverable_name,
                 filename=filename,
                 program=program,
                 depends=tuple(spec.get("depends", ())),
-                snapshot=spec.get("snapshot"),
+                snapshots=tuple(spec.get("snapshots", ())),
             )
             key = item_key(deliverable)
             items[key] = deliverable
@@ -142,7 +140,7 @@ def resolve_dependencies(
     environments: Mapping[str, EnvironmentConfig],
     snapshots: Mapping[str, ResolvedSnapshotConfig],
     subset: Collection[str] = (),
-) -> ResolvedDeliverables:
+) -> Sequence[ResolvedDeliverable]:
     program_configs = {
         suffix: ProgramConfig(environment=env, executor=EXECUTORS[suffix])
         for suffix, env in environments.items()
@@ -156,25 +154,26 @@ def resolve_dependencies(
     sorter = TopologicalSorter(graph)
     ordered = [deliverables[key] for key in sorter.static_order()]
 
-    # Create resolved inputs first since they have no dependencies
-    inputs = [
-        InputDeliverable.from_config(item, snapshots)
-        for item in ordered
-        if item.snapshot
-    ]
-    # Generate the initial registry from the resolved inputs
-    registry: MutableMapping[str, ResolvedDeliverable] = {
-        item_key(item): item for item in inputs
-    }
+    # Regular dicts preserve insertion order since 3.7, but being explicit here
+    registry: MutableMapping[str, ResolvedDeliverable] = OrderedDict()
     # Go through and resolve each output one by one, updating the registry as we go
-    outputs = []
     for item in ordered:
-        if item.program:
-            output = OutputDeliverable.from_config(item, registry, program_configs)
-            outputs.append(output)
-            registry[item_key(output)] = output
+        deliverable = ResolvedDeliverable.from_config(
+            item, snapshots, registry, program_configs
+        )
+        registry[item_key(deliverable)] = deliverable
 
-    return ResolvedDeliverables(inputs, outputs)
+    return list(registry.values())
+
+
+def resolve_runtime(domino: Domino, job_id: str) -> RuntimeConfig:
+    log.debug("Resolving current runtime config")
+    resp = domino.job_runtime_execution_details(job_id)
+    env = EnvironmentConfig(
+        id=resp["environment"]["environmentId"],
+        revision=resp["environment"]["environmentRevisionId"],
+    )
+    return RuntimeConfig(environment=env, hardware_tier=resp["hardwareTier"]["id"])
 
 
 def resolve(
@@ -183,6 +182,8 @@ def resolve(
     """Resolves all config values against Domino and itself"""
 
     log.info("Resolving config values against Domino")
+    log.debug("Resolving current execution environment")
+    runtime = resolve_runtime(domino, job_id=os.environ["DOMINO_RUN_ID"])
     resolved_envs = resolve_environments(domino, config.environments)
     snapshots = {
         name: resolve_snapshot(domino, spec) for name, spec in config.snapshots.items()
@@ -192,7 +193,7 @@ def resolve(
         name=found_output_dataset["name"], id=found_output_dataset["id"]
     )
 
-    inputs, outputs = resolve_dependencies(
+    resolved = resolve_dependencies(
         config.deliverables,
         resolved_envs,
         snapshots,
@@ -201,9 +202,9 @@ def resolve(
 
     return ResolvedBatchConfig(
         output_dataset=output_dataset,
-        inputs=inputs,
-        outputs=outputs,
+        deliverables=resolved,
         artifacts_commit=domino.get_initial_commit(),
+        runtime_config=runtime,
     )
 
 
@@ -214,7 +215,7 @@ def resolve_environments(
     for ext, env_id in envs.items():
         with rethrow(
             RequestException,
-            as_=MissingEnvironmentError,
+            as_=ConfigError,
             message=f"Environment {env_id} for type {ext} not found",
         ):
             rev = domino.get_environment_revision(env_id)
