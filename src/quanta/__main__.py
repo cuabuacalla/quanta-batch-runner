@@ -1,15 +1,14 @@
 import argparse
-import hashlib
 import itertools
 import logging
 import os
+import uuid
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
-from flytekit import Config, FlyteContextManager, FlyteRemote, Workflow
-from flytekit.exceptions.user import FlyteEntityNotExistException
+from flytekit import Config, FlyteContextManager, FlyteRemote
 from frozendict.monkeypatch import patchOrUnpatchAll
 
 from . import config, flows
@@ -119,22 +118,9 @@ def main():
     with FlyteContextManager.with_context(remote.context.new_builder()):
         workflow_name = name(args.level, subset)
         workflow = flows.create_workflow(workflow_name, args.level, resolved)
-        workflow_version = version(args.config, workflow)
-        workflow_identifier = f"{workflow_name}@{workflow_version}"
-        try:
-            log.debug("Looking for existing workflow name %r", workflow_identifier)
-            remote_workflow = remote.fetch_workflow(
-                name=workflow_name, version=workflow_version
-            )
-            log.debug("Found existing workflow for %r", workflow_identifier)
-        except FlyteEntityNotExistException:
-            log.debug(
-                "No existing workflow found for %r, registering new workflow",
-                workflow_identifier,
-            )
-            remote_workflow = remote.register_workflow(
-                workflow, version=workflow_version
-            )
+        # Giving each workflow a unique version because I just can't with Flyte's BS anymore
+        workflow_version = str(uuid.uuid4())
+        remote_workflow = remote.register_workflow(workflow, version=workflow_version)
         submitted = remote.execute(remote_workflow, {})
     _separator = "-" * 20
     print(
@@ -169,21 +155,6 @@ def name(level: ProgramLevel, subset: Collection[str]) -> str:
     """
     items = f"[{'_'.join(sorted(subset))}]"
     return f"{level}:{items if subset else 'full'}"
-
-
-def version(config_file: Path, workflow: Workflow) -> str:
-    """
-    Produces a consistent version string for a config/workflow combination
-
-    Versioning the workflow in addition to the config is needed due to some weird edge cases,
-    which are complicated by the fact that you cannot overwrite or delete existing objects in Flyte.
-    """
-
-    config_version = config.version(config_file)
-    workflow_version = flows.version(workflow)
-    combined = hashlib.md5(f"{config_version}{workflow_version}".encode()).hexdigest()
-    log.debug("Combined version: %s", combined)
-    return combined
 
 
 if __name__ == "__main__":
