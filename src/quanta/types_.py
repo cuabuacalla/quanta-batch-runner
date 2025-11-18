@@ -3,16 +3,22 @@ from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
 
-from typing_extensions import override
+from typing_extensions import Self, override
 
 
 class ConfigError(Exception):
     pass
 
 
-class ProgramLevel(Enum):
-    STAGE = "stage"
-    PROD = "prod"
+class ProgramLevel(str, Enum):
+    STAGE = ("stage", "stage")
+    PROD = ("prod", "release")
+
+    def __new__(cls, value: str, branch: str) -> Self:
+        obj = super().__new__(cls, [value])
+        obj._value_ = value
+        obj.branch = branch  # pyright: ignore[reportAttributeAccessIssue]
+        return obj
 
     @override
     def __str__(self) -> str:
@@ -22,7 +28,7 @@ class ProgramLevel(Enum):
     @classmethod
     def _missing_(cls, value: object) -> "ProgramLevel":
         """Enables case-insensitive enum construction"""
-        return cls(str(value).lower())
+        return cls[str(value).upper()]
 
 
 @dataclass(frozen=True, kw_only=True)
