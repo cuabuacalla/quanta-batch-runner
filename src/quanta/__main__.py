@@ -121,19 +121,19 @@ def main():
         version = config.version(args.config)
         try:
             log.debug(
-                "Looking for existing workflow with name %s and version %s",
+                "Looking for existing workflow with name %r and version %r",
                 workflow_name,
                 version,
             )
             remote_workflow = remote.fetch_workflow(name=workflow_name, version=version)
         except FlyteEntityNotExistException:
             log.debug(
-                "No existing workflow found for name %s and version %s, creating new workflow",
+                "No existing workflow found for name %r and version %r, creating new workflow",
                 workflow_name,
                 version,
             )
             workflow = flows.create_workflow(workflow_name, args.level, resolved)
-            log.debug("Registering workflow %s with version %s", workflow_name, version)
+            log.debug("Registering workflow %r with version %r", workflow_name, version)
             remote_workflow = remote.register_workflow(workflow, version=version)
         submitted = remote.execute(remote_workflow, {})
     _separator = "-" * 20
