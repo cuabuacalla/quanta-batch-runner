@@ -118,23 +118,30 @@ def main():
     # Otherwise, any file inputs (like the export script used) don't get uploaded and are nonexistent at runtime
     with FlyteContextManager.with_context(remote.context.new_builder()):
         workflow_name = name(args.level, subset)
-        version = config.version(args.config)
+        workflow_version = config.version(args.config)
         try:
             log.debug(
-                "Looking for existing workflow with name %r and version %r",
+                "Looking for existing workflow name %r@%r",
                 workflow_name,
-                version,
+                workflow_version,
             )
-            remote_workflow = remote.fetch_workflow(name=workflow_name, version=version)
+            remote_workflow = remote.fetch_workflow(
+                name=workflow_name, version=workflow_version
+            )
+            log.debug(
+                "Found existing workflow for %r@%r", workflow_name, workflow_version
+            )
         except FlyteEntityNotExistException:
             log.debug(
-                "No existing workflow found for name %r and version %r, creating new workflow",
+                "No existing workflow found for %r@%r, creating new workflow",
                 workflow_name,
-                version,
+                workflow_version,
             )
             workflow = flows.create_workflow(workflow_name, args.level, resolved)
-            log.debug("Registering workflow %r with version %r", workflow_name, version)
-            remote_workflow = remote.register_workflow(workflow, version=version)
+            log.debug("Registering workflow %r@%r", workflow_name, workflow_version)
+            remote_workflow = remote.register_workflow(
+                workflow, version=workflow_version
+            )
         submitted = remote.execute(remote_workflow, {})
     _separator = "-" * 20
     print(
