@@ -117,9 +117,8 @@ def main():
     # Otherwise, any file inputs (like the export script used) don't get uploaded and are nonexistent at runtime
     with FlyteContextManager.with_context(remote.context.new_builder()):
         workflow = flows.create_workflow(name(args.level, subset), args.level, resolved)
-        remote_workflow = remote.register_workflow(
-            workflow, version=version(args.config, workflow)
-        )
+        # Use fast registration to avoid versioning problems
+        remote_workflow = remote.fast_register_workflow(workflow)
         submitted = remote.execute(remote_workflow, {})
     _separator = "-" * 20
     print(
