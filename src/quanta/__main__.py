@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Literal
 
 from flytekit import Config, FlyteContextManager, FlyteRemote, Workflow
+from flytekit.exceptions.user import FlyteEntityNotExistException
 from frozendict.monkeypatch import patchOrUnpatchAll
 
 from . import config, flows
@@ -116,16 +117,24 @@ def main():
     # Must create, register, & execute inside remote context in order for artifact exports to work
     # Otherwise, any file inputs (like the export script used) don't get uploaded and are nonexistent at runtime
     with FlyteContextManager.with_context(remote.context.new_builder()):
-        remote_workflow = remote.fetch_workflow(
-            name=name(args.level, subset), version=config.version(args.config)
-        )
-        if remote_workflow is None:
-            workflow = flows.create_workflow(
-                name(args.level, subset), args.level, resolved
+        workflow_name = name(args.level, subset)
+        version = config.version(args.config)
+        try:
+            log.debug(
+                "Looking for existing workflow with name %s and version %s",
+                workflow_name,
+                version,
             )
-            remote_workflow = remote.register_workflow(
-                workflow, version=config.version(args.config)
+            remote_workflow = remote.fetch_workflow(name=workflow_name, version=version)
+        except FlyteEntityNotExistException:
+            log.debug(
+                "No existing workflow found for name %s and version %s, creating new workflow",
+                workflow_name,
+                version,
             )
+            workflow = flows.create_workflow(workflow_name, args.level, resolved)
+            log.debug("Registering workflow %s with version %s", workflow_name, version)
+            remote_workflow = remote.register_workflow(workflow, version=version)
         submitted = remote.execute(remote_workflow, {})
     _separator = "-" * 20
     print(
