@@ -3,7 +3,6 @@ import json
 import logging
 from collections.abc import Collection, Mapping
 from datetime import timedelta
-from pathlib import Path
 from typing import Any, TypeVar
 
 from flytekit import FlyteFile, Workflow
@@ -156,9 +155,9 @@ def batch_job(
     all_cmds = rename_cmds + [deliverable.command, rename_log]
     full_cmd = " && ".join(all_cmds)
     branch = (
-        f"{level}/{deliverable.name.lower()}"
+        f"{level.branch}/{deliverable.name.lower()}"  # pyright: ignore[reportAttributeAccessIssue]
         if level == ProgramLevel.STAGE
-        else str(level)
+        else level.branch  # pyright: ignore[reportAttributeAccessIssue]
     )
     config = job_config(
         command=full_cmd,
