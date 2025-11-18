@@ -116,9 +116,16 @@ def main():
     # Must create, register, & execute inside remote context in order for artifact exports to work
     # Otherwise, any file inputs (like the export script used) don't get uploaded and are nonexistent at runtime
     with FlyteContextManager.with_context(remote.context.new_builder()):
-        workflow = flows.create_workflow(name(args.level, subset), args.level, resolved)
-        # Use script registration to avoid versioning problems
-        remote_workflow = remote.register_script(workflow)
+        remote_workflow = remote.fetch_workflow(
+            name=name(args.level, subset), version=config.version(args.config)
+        )
+        if remote_workflow is None:
+            workflow = flows.create_workflow(
+                name(args.level, subset), args.level, resolved
+            )
+            remote_workflow = remote.register_workflow(
+                workflow, version=config.version(args.config)
+            )
         submitted = remote.execute(remote_workflow, {})
     _separator = "-" * 20
     print(
