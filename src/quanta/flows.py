@@ -150,7 +150,7 @@ def batch_job(
         for item in deliverable.depends
     ]
     # Need to also rename the log file output since `<name>` is already taken for the generated deliverable file
-    log_file = deliverable.program.with_suffix(".log")
+    log_file = f"{deliverable.program.stem}.log"
     rename_log = f"mv /workflow/outputs/{log_file} /workflow/outputs/log"
     program_cmd = f"{deliverable.executor} {deliverable.program}"
     all_cmds = rename_cmds + [program_cmd, rename_log]
