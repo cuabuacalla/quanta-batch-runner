@@ -111,18 +111,11 @@ class BatchConfig:
 class ResolvedDeliverable:
     """Similar to `Deliverable` except all values have been resolved against Domino and other Deliverables within the config"""
 
-    __program_path = "main/pgm"
-    "The relative path where programs to be run are found within the main git repository"
-
     name: str
     group: str
     filename: Path
-    command: str
-    """
-    Command line for executing the program.
-    This includes the 'executor' used to run the program (i.e. `python`/`runR`/`runSAS`),
-    as well as the path to the program relative to the main repo root.
-    """
+    program: Path
+    executor: str
     environment: EnvironmentConfig
     snapshots: Collection[ResolvedSnapshotConfig] = field(
         default_factory=tuple[ResolvedSnapshotConfig]
@@ -146,7 +139,8 @@ class ResolvedDeliverable:
             name=deliverable.name,
             group=deliverable.group,
             filename=deliverable.filename,
-            command=f"{program_config.executor} {cls.__program_path}/{deliverable.program}",
+            program=deliverable.program,
+            executor=program_config.executor,
             depends=tuple(registry[item] for item in deliverable.depends),
             environment=program_config.environment,
             snapshots=tuple(snapshots[name] for name in deliverable.snapshots),
