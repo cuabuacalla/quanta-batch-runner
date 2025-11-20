@@ -7,7 +7,8 @@ from collections.abc import Collection, Mapping, MutableMapping, Sequence
 from graphlib import TopologicalSorter
 from pathlib import Path
 
-from requests import RequestException
+from requests import HTTPError
+from requests import codes as status
 
 from .domino_ import DatasetRwDetailsV1, Domino
 from .types_ import (
@@ -214,9 +215,9 @@ def resolve_environments(
     results = {}
     for ext, env_id in envs.items():
         with rethrow(
-            RequestException,
+            HTTPError,
             as_=ConfigError,
-            message=f"Environment {env_id} for type {ext} not found",
+            message=f"Environment {env_id} for type {ext} not found. Pleasre ensure the environment ID is correct and exists in Domino",
         ):
             rev = domino.get_environment_revision(env_id)
             results[ext] = EnvironmentConfig(id=env_id, revision=rev)
@@ -234,9 +235,19 @@ def resolve_dataset(domino: Domino, dataset_name: str) -> DatasetRwDetailsV1:
         domino.project_id  # pyright: ignore [reportArgumentType]
     )
     log.debug("Shared dataset ids for %r: %r", domino.project_id, shared_datasets_ids)
-    shared_datasets = [
-        domino.get_dataset(dataset_id) for dataset_id in shared_datasets_ids
-    ]
+    shared_datasets: list[DatasetRwDetailsV1] = []
+    for dataset_id in shared_datasets_ids:
+        try:
+            shared_datasets.append(domino.get_dataset(dataset_id))
+        except HTTPError as err:
+            match err.response.status_code:
+                case status.forbidden:  # pylint: disable=no-member
+                    log.warning(
+                        "Unable to retrieve details for dataset %r, please ensure you have the correct permissions to access the dataset",
+                        dataset_id,
+                    )
+                case _:
+                    raise HTTPError from err
     log.debug("Shared datasets for %r: %r", domino.project_id, shared_datasets)
     dataset_names_map = {
         dataset["name"]: dataset for dataset in project_datasets + shared_datasets
@@ -245,7 +256,7 @@ def resolve_dataset(domino: Domino, dataset_name: str) -> DatasetRwDetailsV1:
     with rethrow(
         KeyError,
         as_=ConfigError,
-        message=f"Unable to find dataset {dataset_name} in project or imported datasets",
+        message=f"Unable to find dataset {dataset_name} in project or imported datasets. Please ensure the dataset exists and you have the correct permissions",
     ):
         return dataset_names_map[dataset_name]
 
@@ -260,7 +271,7 @@ def resolve_snapshot(
     with rethrow(
         KeyError,
         as_=ConfigError,
-        message=f"Unable to find tag {snapshot.tag} in dataset {snapshot.dataset}",
+        message=f"Unable to find tag {snapshot.tag} in dataset {snapshot.dataset}. Please ensure the snapshot exists and is tagged",
     ):
         log.debug("Found tags for dataset snapshots: %r", dataset["tags"])
         snapshot_details = domino.get_snapshot(dataset["tags"][snapshot.tag])
