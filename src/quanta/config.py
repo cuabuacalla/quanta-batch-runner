@@ -44,7 +44,7 @@ def version(file: Path) -> str:
         data = json.load(fp)
     data_str = json.dumps(data, sort_keys=True)
     result = hashlib.md5(data_str.encode()).hexdigest()
-    log.debug("Calculated config version: %s", result)
+    log.debug("Calculated config version: %r", result)
     return result
 
 
@@ -226,19 +226,22 @@ def resolve_environments(
 def resolve_dataset(domino: Domino, dataset_name: str) -> DatasetRwDetailsV1:
     """Looks up a dataset by name in the current project. Supports project and imported datasets"""
     log.debug(
-        "Resolving dataset name %s against project %s", dataset_name, domino.project_id
+        "Resolving dataset name %r against project %r", dataset_name, domino.project_id
     )
     project_datasets = domino.list_datasets_v2(domino.project_id)
+    log.debug("Project datasets for %r: %r", domino.project_id, project_datasets)
     shared_datasets_ids = domino.list_shared_datasets(
         domino.project_id  # pyright: ignore [reportArgumentType]
     )
+    log.debug("Shared dataset ids for %r: %r", domino.project_id, shared_datasets_ids)
     shared_datasets = [
         domino.get_dataset(dataset_id) for dataset_id in shared_datasets_ids
     ]
+    log.debug("Shared datasets for %r: %r", domino.project_id, shared_datasets)
     dataset_names_map = {
         dataset["name"]: dataset for dataset in project_datasets + shared_datasets
     }
-    log.debug("Found datasets for project %s: %s", domino.project_id, dataset_names_map)
+    log.debug("Found datasets for project %r: %r", domino.project_id, dataset_names_map)
     with rethrow(
         KeyError,
         as_=ConfigError,
@@ -251,15 +254,17 @@ def resolve_snapshot(
     domino: Domino, snapshot: SnapshotConfig
 ) -> ResolvedSnapshotConfig:
     """Resolves a dataset name and snapshot tag into a spec for Flows"""
-    log.debug("Resolving snapshot %s against project %s", snapshot, domino.project_id)
+    log.debug("Resolving snapshot %r against project %r", snapshot, domino.project_id)
     dataset = resolve_dataset(domino, snapshot.dataset)
+    log.debug("Dataset for snapshot: %r", dataset)
     with rethrow(
         KeyError,
         as_=ConfigError,
         message=f"Unable to find tag {snapshot.tag} in dataset {snapshot.dataset}",
     ):
-        log.debug("Found tags for dataset snapshots: %s", dataset["tags"])
+        log.debug("Found tags for dataset snapshots: %r", dataset["tags"])
         snapshot_details = domino.get_snapshot(dataset["tags"][snapshot.tag])
+        log.debug("Snapshot details: %r", snapshot_details)
 
     return ResolvedSnapshotConfig(
         dataset=DominoDataset(name=snapshot.dataset, id=dataset["id"]),
