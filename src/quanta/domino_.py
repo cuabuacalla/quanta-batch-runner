@@ -86,10 +86,10 @@ class Domino(DominoBase):
         return self._get(url)["dataset"]["sharedDatasetIds"]
 
     def get_environment_revision(self, env_id: str) -> str:
-        """Retrieves the latest revision for a compute environment"""
+        """Retrieves the active revision for a compute environment"""
         url = f"{self.host}/api/environments/v1/environments/{env_id}"
         resp = self._get(url)
-        return resp["environment"]["latestRevision"]["id"]
+        return resp["environment"]["selectedRevision"]["id"]
 
     def get_initial_commit(self) -> str:
         """Retrieves the initial commit in the artifacts repo"""
